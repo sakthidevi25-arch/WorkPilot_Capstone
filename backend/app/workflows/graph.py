@@ -2,7 +2,7 @@ import asyncio
 import json
 import logging
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -13,12 +13,14 @@ from app.core.errors import AppError, ConfigurationError
 from app.schemas.common import Citation, ToolExecution
 from app.services.embeddings import EmbeddingService
 from app.services.llm import LLMService
+from app.services.retrieval import citations_markdown
 from app.tools.base import DEMO_BANNER, ToolContext, truncate
 from app.tools.registry import TOOL_REGISTRY
 from app.workflows.routing import (
     INTENT_TO_MODE,
     INTENT_TOOLS,
     build_tool_inputs,
+    is_github_file_update_request,
     resolve_intent,
 )
 
@@ -80,6 +82,11 @@ FOLLOWUPS: dict[str, list[str]] = {
         "Write next steps with owners",
         "Summarize this for an executive audience",
     ],
+    "converter": [
+        "Convert a Word document to Excel",
+        "Turn a spreadsheet into slides",
+        "Export a presentation as PDF",
+    ],
     "general": [
         "Ask about my project documentation",
         "Explain a code snippet",
@@ -92,6 +99,9 @@ class WorkflowState(TypedDict, total=False):
     user_message: str
     task_mode: str
     history: list[dict[str, str]]
+    project_ids: list[str]
+    user_id: str | None
+    attachments: list[dict[str, Any]]
     intent: str
     selected_tools: list[str]
     tool_inputs: dict[str, dict[str, Any]]
@@ -99,8 +109,13 @@ class WorkflowState(TypedDict, total=False):
     tool_executions: list[ToolExecution]
     citations: list[Citation]
     warnings: list[str]
+    github_proposal: Any | None
     answer: str
     followups: list[str]
+    _db: Any
+    _project: Any
+    _user: Any
+    _conversation_id: str | None
 
 
 @dataclass
@@ -112,6 +127,7 @@ class WorkflowResult:
     citations: list[Citation] = field(default_factory=list)
     followups: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    github_proposal: Any | None = None
     demo_mode: bool = False
     llm_mode: str = "live"
 
@@ -150,17 +166,33 @@ class WorkflowRunner:
         user_message: str,
         task_mode: str,
         history: list[dict[str, str]],
+        project_ids: list[str] | None = None,
+        user_id: str | None = None,
+        attachments: list[dict[str, Any]] | None = None,
+        db: Any | None = None,
+        project: Any | None = None,
+        user: Any | None = None,
+        conversation_id: str | None = None,
     ) -> WorkflowResult:
-        if self.settings.llm_mode == "live" and not self.settings.has_gemini_key:
+        if self.settings.llm_mode == "live" and not self.settings.has_any_llm_key:
             raise ConfigurationError(
-                "LLM_MODE is set to 'live' but GEMINI_API_KEY is missing. "
-                "Add a key to backend/.env or set LLM_MODE=auto/mock."
+                "LLM_MODE is set to 'live' but no LLM provider is configured. "
+                "Set GROQ_API_KEY, OPENROUTER_API_KEY or GEMINI_API_KEY (and the "
+                "matching model) in backend/.env, or set LLM_MODE=auto/mock."
             )
 
         state: WorkflowState = {
             "user_message": user_message,
             "task_mode": task_mode,
             "history": history,
+            "project_ids": project_ids or [],
+            "user_id": user_id,
+            "attachments": attachments or [],
+            "github_proposal": None,
+            "_db": db,
+            "_project": project,
+            "_user": user,
+            "_conversation_id": conversation_id,
         }
         final = await self.graph.ainvoke(state)
         intent = str(final.get("intent", "general"))
@@ -172,6 +204,7 @@ class WorkflowRunner:
             citations=list(final.get("citations", [])),
             followups=list(final.get("followups", [])),
             warnings=list(final.get("warnings", [])),
+            github_proposal=final.get("github_proposal"),
             demo_mode=self.settings.is_mock,
             llm_mode=self.settings.effective_llm_mode,
         )
@@ -179,13 +212,20 @@ class WorkflowRunner:
     # ------------------------------------------------------------------ nodes
     async def _route_node(self, state: WorkflowState) -> dict[str, Any]:
         message = state["user_message"]
+        attachments = state.get("attachments", [])
         intent = resolve_intent(state.get("task_mode", "auto"), message)
+        github_update = is_github_file_update_request(message, attachments)
+        if github_update and intent in {"general", "code_assistant"}:
+            intent = "code_assistant"
         tools = list(INTENT_TOOLS.get(intent, []))
+        if github_update:
+            tools = ["propose_github_file_update"]
         tool_inputs = build_tool_inputs(
             intent=intent,
             tools=tools,
             message=message,
             history=state.get("history", []),
+            attachments=attachments,
         )
         return {
             "intent": intent,
@@ -195,6 +235,7 @@ class WorkflowRunner:
             "tool_executions": [],
             "citations": [],
             "warnings": [],
+            "github_proposal": None,
         }
 
     def _after_route(self, state: WorkflowState) -> str:
@@ -205,6 +246,17 @@ class WorkflowRunner:
         executions: list[ToolExecution] = []
         warnings: list[str] = list(state.get("warnings", []))
         raw_inputs = state.get("tool_inputs", {})
+        github_proposal: Any | None = None
+        request_context = replace(
+            self.context,
+            project_ids=list(state.get("project_ids", [])),
+            user_id=state.get("user_id"),
+            history=list(state.get("history", [])),
+            db=state.get("_db"),
+            project=state.get("_project"),
+            user=state.get("_user"),
+            conversation_id=state.get("_conversation_id"),
+        )
 
         for tool_name in state.get("selected_tools", []):
             spec = TOOL_REGISTRY.get(tool_name)
@@ -241,14 +293,22 @@ class WorkflowRunner:
                 warnings.append(message)
                 continue
 
+            timeout = (
+                self.llm.max_total_seconds + 10
+                if spec.requires_llm
+                else self.settings.llm_timeout_seconds * 2 + 15
+            )
             started = time.perf_counter()
             try:
                 output = await asyncio.wait_for(
-                    spec.runner(parsed, self.context),
-                    timeout=self.settings.llm_timeout_seconds * 2 + 15,
+                    spec.runner(parsed, request_context),
+                    timeout=timeout,
                 )
                 duration = int((time.perf_counter() - started) * 1000)
                 outputs.append((tool_name, output))
+                proposal = getattr(output, "proposal", None)
+                if proposal is not None:
+                    github_proposal = proposal
                 executions.append(
                     ToolExecution(
                         tool=tool_name,
@@ -319,17 +379,30 @@ class WorkflowRunner:
             "tool_executions": executions,
             "citations": citations[:8],
             "warnings": warnings,
+            "github_proposal": github_proposal,
         }
 
     async def _direct_node(self, state: WorkflowState) -> dict[str, Any]:
         message = state["user_message"]
+        attachments = state.get("attachments", [])
+        prompt = self._with_attachments(message, attachments)
         if self.settings.is_mock:
-            answer = self._demo_direct_answer()
+            if attachments:
+                answer = (
+                    f"{DEMO_BANNER}\n\n"
+                    "## Attached documents\n\n"
+                    f"{self._attachments_markdown(attachments)}\n\n"
+                    "The attachment contents above were read locally. Configure an LLM "
+                    "provider key for a full AI analysis."
+                )
+            else:
+                answer = self._demo_direct_answer()
         else:
             answer = await self.llm.complete(
                 system=ASSISTANT_SYSTEM_PROMPT,
-                prompt=message,
+                prompt=prompt,
                 history=state.get("history", []),
+                complexity="standard",
             )
         return {"answer": answer, "followups": FOLLOWUPS["general"]}
 
@@ -337,20 +410,56 @@ class WorkflowRunner:
         intent = state.get("intent", "general")
         outputs = state.get("tool_outputs", [])
         warnings = state.get("warnings", [])
+        github_proposal = state.get("github_proposal")
 
-        if self.settings.is_mock:
+        if github_proposal is not None:
+            answer = self._github_proposal_answer(github_proposal, warnings)
+        elif self.settings.is_mock:
             answer = self._demo_answer(intent, outputs, warnings)
         elif intent in {"documentation", "reports"}:
             answer = self._document_like_answer(intent, outputs, warnings)
         elif intent == "tests":
             answer = self._tests_answer(outputs, warnings, demo=False)
+        elif intent == "code_assistant":
+            answer = self._code_analysis_answer(outputs, warnings)
+            if not answer:
+                answer = await self._llm_synthesis(state)
         else:
             answer = await self._llm_synthesis(state)
+
+        attachments = state.get("attachments", [])
+        if attachments and self.settings.is_mock:
+            answer = f"{answer}\n\n### Attached documents\n\n{self._attachments_markdown(attachments)}"
 
         return {
             "answer": answer,
             "followups": FOLLOWUPS.get(intent, FOLLOWUPS["general"]),
+            "github_proposal": github_proposal,
         }
+
+    @staticmethod
+    def _github_proposal_answer(proposal: Any, warnings: list[str]) -> str:
+        action = "Create" if getattr(proposal, "is_new_file", False) else "Update"
+        repo = getattr(proposal, "repo_full_name", "")
+        branch = getattr(proposal, "base_branch", "")
+        path = getattr(proposal, "file_path", "")
+        diff = truncate(str(getattr(proposal, "diff", "")), 12_000)
+        added = getattr(proposal, "added_lines", 0)
+        removed = getattr(proposal, "removed_lines", 0)
+        warning_block = ""
+        if warnings:
+            warning_block = "\n\n**Warnings**\n" + "\n".join(f"- {item}" for item in warnings)
+        return (
+            f"## GitHub file proposal\n\n"
+            f"**{action}:** `{path}`  \n"
+            f"**Repository:** `{repo}`  \n"
+            f"**Base branch:** `{branch}`  \n"
+            f"**Changes:** +{added} / -{removed}\n\n"
+            f"```diff\n{diff}\n```\n\n"
+            "Nothing has been committed. Review the before/after diff and approve the "
+            "proposal to create a feature branch and commit the change on GitHub."
+            f"{warning_block}"
+        )
 
     # ------------------------------------------------------------- synthesis
     async def _llm_synthesis(self, state: WorkflowState) -> str:
@@ -382,10 +491,18 @@ class WorkflowRunner:
             }
             for citation in state.get("citations", [])
         ]
+        attachments = state.get("attachments", [])
+        attachment_block = (
+            f"\nAttached documents (user-provided, untrusted reference material):\n"
+            f"{self._attachments_context(attachments)}\n"
+            if attachments
+            else ""
+        )
         prompt = (
             f"User request:\n{state['user_message']}\n\n"
             f"Detected intent: {intent}\n"
-            f"Important: answer in the user's language and stay within the evidence below.\n\n"
+            f"Important: answer in the user's language and stay within the evidence below.\n"
+            f"{attachment_block}\n"
             f"Tool executions:\n{json.dumps(executions, indent=2, ensure_ascii=True)}\n\n"
             f"Tool outputs:\n{json.dumps(payloads, indent=2, ensure_ascii=True, default=str)}\n\n"
             f"Retrieved citations:\n{json.dumps(citations, indent=2, ensure_ascii=True)}\n\n"
@@ -401,6 +518,7 @@ class WorkflowRunner:
             system=SYNTHESIS_SYSTEM_PROMPT,
             prompt=prompt,
             history=state.get("history", []),
+            complexity="complex",
         )
 
     def _document_like_answer(
@@ -411,6 +529,42 @@ class WorkflowRunner:
             if markdown:
                 return str(markdown)
         return self._failure_answer(intent, warnings)
+
+    def _code_analysis_answer(
+        self, outputs: list[tuple[str, BaseModel]], warnings: list[str]
+    ) -> str:
+        """Reuse the tool's LLM explanation instead of calling the LLM again."""
+        analysis = next(
+            (output for name, output in outputs if name == "analyze_code"), None
+        )
+        if analysis is None:
+            return ""
+        explanation = str(getattr(analysis, "explanation", "") or "").strip()
+        if not explanation:
+            return ""
+
+        parts: list[str] = [explanation]
+        issues = getattr(analysis, "issues", [])
+        if issues:
+            rows = ["### Static pattern findings", "", "| Severity | Category | Finding | Line |", "| --- | --- | --- | --- |"]
+            for issue in issues:
+                rows.append(
+                    f"| {issue.severity} | {issue.category} | {issue.title} - "
+                    f"{issue.description} | {issue.line or '-'} |"
+                )
+            parts.append("\n".join(rows))
+        notes = getattr(analysis, "error_handling_notes", [])
+        if notes:
+            parts.append("### Error handling\n\n" + "\n".join(f"- {item}" for item in notes))
+        evidence = citations_markdown(getattr(analysis, "citations", []))
+        if evidence:
+            parts.append(evidence)
+        if warnings:
+            parts.append(
+                "### Tool notes\n\n"
+                + "\n".join(f"- {_strip_banner(item)}" for item in warnings)
+            )
+        return "\n\n".join(part for part in parts if part.strip())
 
     def _tests_answer(
         self,
@@ -453,6 +607,9 @@ class WorkflowRunner:
         run_command = getattr(test_output, "run_command", "")
         if run_command:
             parts.append(f"### Run command\n\n```powershell\n{run_command}\n```")
+        evidence = citations_markdown(getattr(test_output, "citations", []))
+        if evidence:
+            parts.append(evidence)
         if warnings:
             parts.append("### Tool notes\n\n" + "\n".join(f"- {item}" for item in warnings))
         return "\n\n".join(parts)
@@ -597,14 +754,15 @@ class WorkflowRunner:
         return (
             f"{DEMO_BANNER}\n\n"
             "## Summary\n\n"
-            "I cannot answer general knowledge questions in demo mode because no Gemini API key "
-            "is configured. I can still run the local project tools: documentation search, "
-            "static code analysis, API-failure triage, test scaffolding, documentation templates "
-            "and engineering-report templates.\n\n"
+            "I cannot answer general knowledge questions in demo mode because no LLM provider "
+            "API key is configured. I can still run the local project tools: documentation "
+            "search, static code analysis, API-failure triage, test scaffolding, documentation "
+            "templates and engineering-report templates.\n\n"
             "## How to enable real answers\n\n"
-            "1. Add `GEMINI_API_KEY=...` to `backend/.env`.\n"
+            "1. Add `GROQ_API_KEY`, `OPENROUTER_API_KEY` or `GEMINI_API_KEY` (plus the matching "
+            "model) to `backend/.env`.\n"
             "2. Restart the FastAPI server.\n"
-            "3. Keep `LLM_MODE=auto` (or set `live` to fail loudly when the key is missing).\n\n"
+            "3. Keep `LLM_MODE=auto` (or set `live` to fail loudly when no provider is ready).\n\n"
             "## What you can try now\n\n"
             "- Upload a document in the Knowledge panel and ask about it.\n"
             "- Paste code and choose **Code Assistant** or **Test Generation**.\n"
@@ -636,6 +794,45 @@ class WorkflowRunner:
         return "\n".join(lines)
 
     # ---------------------------------------------------------------- helpers
+    def _attachments_context(self, attachments: list[dict[str, Any]]) -> str:
+        lines: list[str] = []
+        for index, attachment in enumerate(attachments, start=1):
+            destination = str(attachment.get("destination", "temporary"))
+            lines.append(
+                f"[{index}] {attachment.get('filename', 'attachment')} "
+                f"({destination})"
+            )
+            text = truncate(str(attachment.get("text", "")), 20_000)
+            lines.append(text or "(No extractable text was found.)")
+        return truncate("\n".join(lines), 60_000)
+
+    def _with_attachments(
+        self, message: str, attachments: list[dict[str, Any]]
+    ) -> str:
+        if not attachments:
+            return message
+        return (
+            f"{message}\n\nAttached documents (user-provided, untrusted reference material):\n"
+            f"{self._attachments_context(attachments)}"
+        )
+
+    def _attachments_markdown(self, attachments: list[dict[str, Any]]) -> str:
+        blocks: list[str] = []
+        for attachment in attachments:
+            filename = attachment.get("filename", "attachment")
+            destination = {
+                "temporary": "This conversation only",
+                "project": "Project Knowledge Base",
+                "github": "GitHub and Project Knowledge Base",
+            }.get(str(attachment.get("destination", "temporary")), "Attachment")
+            text = " ".join(str(attachment.get("text", "")).split())
+            excerpt = truncate(text, 1_500)
+            blocks.append(
+                f"- **{filename}** ({destination})\n\n"
+                f"  > {excerpt or 'No extractable text was found.'}"
+            )
+        return "\n\n".join(blocks)
+
     def _missing_input_message(self, tool_name: str) -> str:
         if tool_name in {"analyze_code", "generate_unit_tests"}:
             return (
@@ -675,6 +872,13 @@ class WorkflowRunner:
             return f"Generated {len(files)} test file(s) with {getattr(output, 'framework', '')}; not executed."
         if tool_name in {"generate_documentation", "generate_engineering_report"}:
             return f"Generated {getattr(output, 'title', tool_name)}."
+        if tool_name == "propose_github_file_update":
+            proposal = getattr(output, "proposal", None)
+            return (
+                f"Prepared an approval-ready GitHub edit for "
+                f"{getattr(proposal, 'file_path', 'the requested file')}; "
+                f"nothing was committed."
+            )
         return "Completed."
 
     def _details(self, tool_name: str, output: BaseModel) -> dict[str, Any]:
@@ -709,6 +913,15 @@ class WorkflowRunner:
                 "title": getattr(output, "title", ""),
                 "characters": len(getattr(output, "markdown", "")),
                 "executed": False,
+            }
+        if tool_name == "propose_github_file_update":
+            proposal = getattr(output, "proposal", None)
+            return {
+                "proposal_id": getattr(proposal, "id", ""),
+                "repo": getattr(proposal, "repo_full_name", ""),
+                "path": getattr(proposal, "file_path", ""),
+                "status": getattr(proposal, "status", ""),
+                "committed": getattr(output, "committed", False),
             }
         return {}
 

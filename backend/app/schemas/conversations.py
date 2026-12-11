@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, field_validator
 class ConversationSummary(BaseModel):
     id: str
     title: str
+    project_id: str | None = None
     workspace: str
     task_mode: str
     preview: str | None = None

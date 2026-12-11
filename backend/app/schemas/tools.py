@@ -3,6 +3,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.schemas.common import Citation
+from app.schemas.knowledge import GitHubCodeProposalInfo
 
 
 class StrictModel(BaseModel):
@@ -54,7 +55,21 @@ class AnalyzeCodeOutput(BaseModel):
     error_handling_notes: list[str] = Field(default_factory=list)
     refactoring_suggestions: list[str] = Field(default_factory=list)
     explanation: str = ""
+    citations: list[Citation] = Field(default_factory=list)
     demo_mode: bool = False
+
+
+class ProposeGitHubEditInput(StrictModel):
+    instruction: str = Field(min_length=3, max_length=4_000)
+    path: str | None = Field(default=None, max_length=1_024)
+    repo_full_name: str | None = Field(default=None, max_length=255)
+    branch: str | None = Field(default=None, max_length=120)
+    create_new: bool = False
+
+
+class ProposeGitHubEditOutput(BaseModel):
+    proposal: GitHubCodeProposalInfo
+    committed: bool = False
 
 
 class InvestigateApiFailureInput(StrictModel):
@@ -115,6 +130,7 @@ class GenerateUnitTestsOutput(BaseModel):
     mocks_and_test_data: list[str] = Field(default_factory=list)
     assumptions: list[str] = Field(default_factory=list)
     run_command: str = ""
+    citations: list[Citation] = Field(default_factory=list)
     demo_mode: bool = False
 
 
@@ -131,6 +147,7 @@ class GenerateDocumentationOutput(BaseModel):
     doc_type: str
     title: str
     markdown: str
+    citations: list[Citation] = Field(default_factory=list)
     demo_mode: bool = False
 
 
@@ -147,6 +164,7 @@ class GenerateEngineeringReportInput(StrictModel):
 class GenerateEngineeringReportOutput(BaseModel):
     title: str
     markdown: str
+    citations: list[Citation] = Field(default_factory=list)
     demo_mode: bool = False
 
 

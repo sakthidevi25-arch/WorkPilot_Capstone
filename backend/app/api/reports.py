@@ -1,10 +1,12 @@
 import re
+from dataclasses import replace
 
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_workflow
+from app.api.deps import get_current_user, get_workflow
 from app.models.db import get_db
+from app.models.knowledge import User
 from app.schemas.reports import GenerateReportRequest, GenerateReportResponse
 from app.schemas.tools import GenerateEngineeringReportInput
 from app.services.conversation_store import (
@@ -12,6 +14,7 @@ from app.services.conversation_store import (
     get_conversation,
     message_to_schema,
 )
+from app.services.identity import require_project_access, resolve_project
 from app.tools.engineering_report import run_generate_engineering_report
 from app.workflows.graph import WorkflowRunner
 
@@ -27,9 +30,16 @@ def _slug(value: str) -> str:
 async def generate_report(
     payload: GenerateReportRequest,
     db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
     workflow: WorkflowRunner = Depends(get_workflow),
 ) -> GenerateReportResponse:
     conversation = get_conversation(db, payload.conversation_id)
+    if conversation.project_id:
+        project = require_project_access(db, user, conversation.project_id)
+    else:
+        project = resolve_project(db, user, workspace=conversation.workspace)
+        conversation.project_id = project.id
+        db.commit()
     messages = [message_to_schema(message) for message in conversation.messages]
 
     user_messages = [message.content for message in messages if message.role == "user"]
@@ -61,7 +71,13 @@ async def generate_report(
         evidence=evidence[:20],
         conversation_context=transcript,
     )
-    output = await run_generate_engineering_report(tool_input, workflow.context)
+    context = replace(
+        workflow.context,
+        project_ids=[project.id],
+        user_id=user.id,
+        history=[{"role": m.role, "content": m.content} for m in messages[-12:]],
+    )
+    output = await run_generate_engineering_report(tool_input, context)
 
     title = payload.title or output.title
     filename = f"{_slug(title)}.md"
@@ -78,6 +94,7 @@ async def generate_report(
         metadata={
             "report": True,
             "filename": filename,
+            "citations": [item.model_dump(mode="json") for item in output.citations],
             "demo_mode": output.demo_mode,
             "llm_mode": workflow.settings.effective_llm_mode,
         },

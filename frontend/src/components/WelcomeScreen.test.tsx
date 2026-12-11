@@ -8,8 +8,8 @@ describe("WelcomeScreen", () => {
   it("renders all mode prompt cards", () => {
     render(<WelcomeScreen onSelectCard={vi.fn()} />);
 
-    expect(screen.getByRole("heading", { name: /how can i help you ship today/i })).toBeInTheDocument();
-    expect(screen.getByText(/engineering copilot/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /what can i help you build today/i })).toBeInTheDocument();
+    expect(screen.getByText(/your ai engineering partner for code, documentation, testing, and troubleshooting/i)).toBeInTheDocument();
     expect(screen.getAllByRole("button")).toHaveLength(WELCOME_CARDS.length);
     for (const card of WELCOME_CARDS) {
       expect(screen.getByText(card.title)).toBeInTheDocument();
@@ -21,11 +21,11 @@ describe("WelcomeScreen", () => {
     const user = userEvent.setup();
     render(<WelcomeScreen onSelectCard={onSelectCard} />);
 
-    await user.click(screen.getByRole("button", { name: /generate unit tests/i }));
+    await user.click(screen.getByRole("button", { name: /test generation/i }));
 
     expect(onSelectCard).toHaveBeenCalledTimes(1);
     expect(onSelectCard).toHaveBeenCalledWith(
-      expect.objectContaining({ mode: "tests", title: "Generate unit tests" }),
+      expect.objectContaining({ mode: "tests", title: "Test Generation" }),
     );
     expect(onSelectCard.mock.calls[0][0].prompt).toContain("Generate unit tests");
   });

@@ -16,6 +16,7 @@ class Conversation(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     title: Mapped[str] = mapped_column(String(200), default="New conversation")
+    project_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
     workspace: Mapped[str] = mapped_column(String(80), default="WorkPilot Capstone", index=True)
     task_mode: Mapped[str] = mapped_column(String(32), default="auto")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

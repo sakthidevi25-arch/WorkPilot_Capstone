@@ -9,8 +9,18 @@ TEST_DIR = Path(tempfile.mkdtemp(prefix="workpilot-tests-"))
 # Must be set before the app/settings modules are imported.
 os.environ["LLM_MODE"] = "mock"
 os.environ["GEMINI_API_KEY"] = ""
+os.environ["GROQ_API_KEY"] = ""
+os.environ["OPENROUTER_API_KEY"] = ""
+os.environ["GITHUB_TOKEN"] = ""
+os.environ["GITHUB_OWNER"] = ""
+os.environ["GITHUB_REPO"] = ""
+os.environ["GITHUB_BRANCH"] = ""
+os.environ["GITHUB_ROOT_PATH"] = ""
 os.environ["DATABASE_URL"] = f"sqlite:///{(TEST_DIR / 'test.db').as_posix()}"
 os.environ["CHROMA_DIR"] = str(TEST_DIR / "chroma")
+os.environ["CONVERTER_DIR"] = str(TEST_DIR / "conversions")
+os.environ["CONVERTER_RETENTION_HOURS"] = "24"
+os.environ["SQL_ASSISTANT_DIR"] = str(TEST_DIR / "sql_assistant")
 os.environ["LOG_LEVEL"] = "WARNING"
 os.environ["APP_ENV"] = "test"
 

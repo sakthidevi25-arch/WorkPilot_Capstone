@@ -8,6 +8,7 @@ interface MessageListProps {
   sending: boolean;
   loadingLabel: string;
   onFollowup: (prompt: string) => void;
+  onOpenGitHubProposal: (proposalId: string) => void;
 }
 
 export default function MessageList({
@@ -15,6 +16,7 @@ export default function MessageList({
   sending,
   loadingLabel,
   onFollowup,
+  onOpenGitHubProposal,
 }: MessageListProps) {
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -31,22 +33,23 @@ export default function MessageList({
             message={message}
             isLast={index === messages.length - 1}
             onFollowup={onFollowup}
+            onOpenGitHubProposal={onOpenGitHubProposal}
           />
         ))}
 
         {sending && (
           <div className="flex animate-fade-up gap-3 sm:gap-4" data-testid="thinking-indicator">
-            <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-brand-400/30 bg-gradient-to-br from-brand-500/30 to-violet-500/20">
-              <Bot className="h-4 w-4 text-brand-200" />
+            <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-slate-200 bg-blue-50">
+              <Bot className="h-4 w-4 text-brand-600" />
             </div>
-            <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-slate-900/50 px-4 py-3">
+            <div className="flex items-center gap-3 rounded-[10px] border border-slate-200 bg-slate-50 px-4 py-3">
               <span className="flex items-center gap-1">
                 <span className="thinking-dot" />
                 <span className="thinking-dot" />
                 <span className="thinking-dot" />
               </span>
-              <span className="flex items-center gap-1.5 text-xs text-slate-400">
-                <Loader2 className="h-3 w-3 animate-spin" />
+              <span className="flex items-center gap-1.5 text-xs text-[#77738D]">
+                <Loader2 className="h-3 w-3 animate-spin text-brand-500" />
                 {loadingLabel}
               </span>
             </div>

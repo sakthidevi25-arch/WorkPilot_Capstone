@@ -15,9 +15,15 @@ interface ToastProps {
 }
 
 const styles: Record<ToastKind, string> = {
-  success: "border-emerald-400/30 bg-emerald-500/10 text-emerald-100",
-  error: "border-rose-400/30 bg-rose-500/10 text-rose-100",
-  info: "border-brand-400/30 bg-brand-500/10 text-brand-100",
+  success: "border-teal-200 bg-white text-[#28243D]",
+  error: "border-rose-200 bg-white text-[#28243D]",
+  info: "border-brand-200 bg-white text-[#28243D]",
+};
+
+const iconStyles: Record<ToastKind, string> = {
+  success: "text-teal-600",
+  error: "text-rose-600",
+  info: "text-brand-600",
 };
 
 export default function Toast({ toast, onClose }: ToastProps) {
@@ -28,17 +34,17 @@ export default function Toast({ toast, onClose }: ToastProps) {
     <div className="pointer-events-none fixed bottom-5 right-5 z-[60] flex max-w-sm">
       <div
         className={cn(
-          "pointer-events-auto flex animate-slide-in items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-2xl shadow-black/40 backdrop-blur-xl",
+           "pointer-events-auto flex animate-slide-in items-start gap-3 rounded-[10px] border px-4 py-3 text-sm shadow-[0_18px_45px_rgba(16,24,40,0.12)] backdrop-blur-xl",
           styles[toast.kind],
         )}
         role="status"
       >
-        <Icon className="mt-0.5 h-4 w-4 shrink-0" />
+        <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", iconStyles[toast.kind])} />
         <p className="pr-2 leading-5">{toast.message}</p>
         <button
           type="button"
           onClick={onClose}
-          className="rounded-md p-1 opacity-60 transition hover:bg-white/10 hover:opacity-100"
+          className="rounded-md p-1 text-[#9b97b5] transition hover:bg-[#F6F4FC] hover:text-[#28243D]"
           aria-label="Dismiss notification"
         >
           <X className="h-3.5 w-3.5" />

@@ -10,6 +10,8 @@ class ChatRequest(BaseModel):
     conversation_id: str | None = None
     task_mode: TaskMode = "auto"
     workspace: str = Field(default="WorkPilot Capstone", min_length=1, max_length=80)
+    project_id: str | None = None
+    attachment_ids: list[str] = Field(default_factory=list, max_length=10)
 
     @field_validator("message")
     @classmethod

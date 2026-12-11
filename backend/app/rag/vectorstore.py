@@ -50,6 +50,12 @@ def ingest_document(
     content: bytes,
     settings: Settings,
     embeddings: EmbeddingService,
+    project_id: str | None = None,
+    document_id: str | None = None,
+    source: str = "upload",
+    version: int = 1,
+    file_hash: str | None = None,
+    uploaded_at: str | None = None,
 ) -> tuple[DocumentInfo, bool]:
     if len(content) > settings.max_upload_bytes:
         raise ValidationAppError(
@@ -58,20 +64,42 @@ def ingest_document(
 
     extracted = extract_document(filename, content)
     chunks = split_into_chunks(extracted)
-    file_hash = hashlib.sha256(content).hexdigest()
-    source_id = file_hash[:32]
+    digest = file_hash or hashlib.sha256(content).hexdigest()
+    explicit_document = bool(document_id)
+    source_id = document_id or digest[:32]
     collection = get_collection(settings)
 
-    existing = collection.get(
-        where={"file_hash": file_hash},
-        limit=1,
-        include=["metadatas"],
-    )
-    existing_metadata = (existing.get("metadatas") or [None])[0]
-    if existing_metadata:
-        return _document_from_metadata(existing_metadata, collection), True
+    if project_id and not explicit_document:
+        existing = collection.get(
+            where={
+                "$and": [
+                    {"project_id": project_id},
+                    {"file_hash": digest},
+                ]
+            },
+            limit=1,
+            include=["metadatas"],
+        )
+        existing_metadata = (existing.get("metadatas") or [None])[0]
+        if existing_metadata:
+            return _document_from_metadata(existing_metadata, collection), True
 
-    uploaded_at = _now()
+    if not project_id and not explicit_document:
+        existing = collection.get(
+            where={"file_hash": digest},
+            limit=1,
+            include=["metadatas"],
+        )
+        existing_metadata = (existing.get("metadatas") or [None])[0]
+        if existing_metadata:
+            return _document_from_metadata(existing_metadata, collection), True
+
+    try:
+        collection.delete(where={"source_id": source_id})
+    except Exception:  # noqa: BLE001 - deleting a missing id is harmless
+        logger.debug("No existing vectors to delete for source %s", source_id)
+
+    uploaded = uploaded_at or _now()
     documents = [chunk.text for chunk in chunks]
     vectors = embeddings.embed_documents(documents)
     ids: list[str] = []
@@ -80,15 +108,20 @@ def ingest_document(
     for index, chunk in enumerate(chunks):
         metadata: dict[str, Any] = {
             "source_id": source_id,
+            "document_id": document_id or source_id,
             "filename": filename,
             "file_type": extracted.file_type,
-            "file_hash": file_hash,
+            "file_hash": digest,
+            "source": source,
+            "version": version,
             "chunk_index": index,
-            "uploaded_at": uploaded_at,
+            "uploaded_at": uploaded,
             "embedding_backend": embeddings.backend,
             "size_bytes": len(content),
             "doc_pages": extracted.pages or 0,
         }
+        if project_id:
+            metadata["project_id"] = project_id
         if chunk.page is not None:
             metadata["page"] = chunk.page
         if chunk.section:
@@ -108,11 +141,20 @@ def ingest_document(
 
     info = DocumentInfo(
         source_id=source_id,
+        project_id=project_id,
         filename=filename,
         file_type=extracted.file_type,
+        source="github" if source == "github" else "upload",
+        status="indexed",
+        storage_status="stored",
+        index_status="indexed",
         chunks=len(chunks),
         pages=extracted.pages,
-        uploaded_at=uploaded_at,
+        size_bytes=len(content),
+        version=version,
+        uploaded_at=uploaded,
+        updated_at=uploaded,
+        indexed_at=uploaded,
         embedding_backend=embeddings.backend,
     )
     return info, False
@@ -135,18 +177,30 @@ def _document_from_metadata(metadata: dict[str, Any], collection) -> DocumentInf
     )
     return DocumentInfo(
         source_id=source_id,
+        project_id=metadata.get("project_id"),
         filename=str(metadata.get("filename", "document")),
         file_type=str(metadata.get("file_type", file_extension(str(metadata.get("filename", ""))))),
+        source="github" if metadata.get("source") == "github" else "upload",
+        status="indexed",
+        storage_status="stored",
+        index_status="indexed",
         chunks=len(metadatas),
         pages=doc_pages or (pages or None),
+        size_bytes=int(metadata.get("size_bytes", 0) or 0),
+        version=int(metadata.get("version", 1) or 1),
         uploaded_at=metadata.get("uploaded_at"),
+        updated_at=metadata.get("uploaded_at"),
+        indexed_at=metadata.get("uploaded_at"),
         embedding_backend=str(metadata.get("embedding_backend", "gemini")),
     )
 
 
-def list_documents(settings: Settings) -> list[DocumentInfo]:
+def list_documents(settings: Settings, project_id: str | None = None) -> list[DocumentInfo]:
     collection = get_collection(settings)
-    stored = collection.get(include=["metadatas"])
+    get_kwargs: dict[str, Any] = {"include": ["metadatas"]}
+    if project_id:
+        get_kwargs["where"] = {"project_id": project_id}
+    stored = collection.get(**get_kwargs)
     metadatas = [item for item in (stored.get("metadatas") or []) if isinstance(item, dict)]
 
     grouped: dict[str, list[dict[str, Any]]] = {}
@@ -163,11 +217,20 @@ def list_documents(settings: Settings) -> list[DocumentInfo]:
         documents.append(
             DocumentInfo(
                 source_id=source_id,
+                project_id=first.get("project_id"),
                 filename=str(first.get("filename", "document")),
                 file_type=str(first.get("file_type", "unknown")),
+                source="github" if first.get("source") == "github" else "upload",
+                status="indexed",
+                storage_status="stored",
+                index_status="indexed",
                 chunks=len(items),
                 pages=doc_pages or (max(page_values) if page_values else None),
+                size_bytes=int(first.get("size_bytes", 0) or 0),
+                version=int(first.get("version", 1) or 1),
                 uploaded_at=first.get("uploaded_at"),
+                updated_at=first.get("uploaded_at"),
+                indexed_at=first.get("uploaded_at"),
                 embedding_backend=str(first.get("embedding_backend", settings.embedding_backend)),
             )
         )
@@ -175,12 +238,23 @@ def list_documents(settings: Settings) -> list[DocumentInfo]:
     return documents
 
 
-def delete_document(source_id: str, settings: Settings) -> None:
+def delete_document(
+    source_id: str, settings: Settings, project_id: str | None = None
+) -> None:
     collection = get_collection(settings)
-    stored = collection.get(where={"source_id": source_id}, limit=1, include=["metadatas"])
+    where: dict[str, Any] = {"source_id": source_id}
+    if project_id:
+        where = {"$and": [{"source_id": source_id}, {"project_id": project_id}]}
+    stored = collection.get(where=where, limit=1, include=["metadatas"])
     if not stored.get("ids"):
         raise NotFoundError("Document not found in the knowledge base.")
-    collection.delete(where={"source_id": source_id})
+    collection.delete(where=where)
+
+
+def _project_filter(project_ids: list[str]) -> dict[str, Any]:
+    if len(project_ids) == 1:
+        return {"project_id": project_ids[0]}
+    return {"project_id": {"$in": project_ids}}
 
 
 def search_documents(
@@ -190,23 +264,32 @@ def search_documents(
     settings: Settings,
     embeddings: EmbeddingService,
     min_score: float = 0.12,
+    project_ids: list[str] | None = None,
 ) -> list[Citation]:
+    if project_ids is not None and not project_ids:
+        return []
+
     collection = get_collection(settings)
+    where = _project_filter(project_ids) if project_ids else None
     try:
-        total = collection.count()
+        if where:
+            available = len(collection.get(where=where, include=[]).get("ids") or [])
+        else:
+            available = collection.count()
     except Exception as exc:  # noqa: BLE001
         logger.error("ChromaDB count failed: %s", type(exc).__name__)
         raise AppError(
             "The knowledge base is unavailable.", status_code=503, code="vector_store_error"
         ) from exc
-    if total == 0:
+    if available == 0:
         return []
 
     vector = embeddings.embed_query(query)
     try:
         results = collection.query(
             query_embeddings=[vector],
-            n_results=min(max(1, top_k), total),
+            n_results=min(max(1, top_k), available),
+            where=where,
             include=["documents", "metadatas", "distances"],
         )
     except Exception as exc:  # noqa: BLE001
@@ -230,6 +313,7 @@ def search_documents(
         citations.append(
             Citation(
                 source_id=str(metadata.get("source_id", "")),
+                project_id=metadata.get("project_id"),
                 filename=str(metadata.get("filename", "document")),
                 page=int(page) if page is not None else None,
                 section=metadata.get("section"),
@@ -249,8 +333,11 @@ def _excerpt(text: str, limit: int = 420) -> str:
     return cleaned[: limit - 1].rstrip() + "..."
 
 
-def document_count(settings: Settings) -> int:
+def document_count(settings: Settings, project_id: str | None = None) -> int:
     try:
-        return get_collection(settings).count()
+        collection = get_collection(settings)
+        if project_id:
+            return len(collection.get(where={"project_id": project_id}, include=[]).get("ids") or [])
+        return collection.count()
     except Exception:  # noqa: BLE001
         return 0

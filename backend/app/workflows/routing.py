@@ -11,6 +11,7 @@ MODE_INTENT: dict[str, str] = {
     "tests": "tests",
     "documentation": "documentation",
     "reports": "reports",
+    "converter": "converter",
     "auto": "general",
 }
 
@@ -21,6 +22,7 @@ INTENT_TOOLS: dict[str, list[str]] = {
     "tests": ["analyze_code", "generate_unit_tests"],
     "documentation": ["generate_documentation"],
     "reports": ["generate_engineering_report"],
+    "converter": [],
     "general": [],
 }
 
@@ -31,6 +33,7 @@ INTENT_TO_MODE: dict[str, str] = {
     "tests": "tests",
     "documentation": "documentation",
     "reports": "reports",
+    "converter": "converter",
     "general": "auto",
 }
 
@@ -67,6 +70,40 @@ _CODE_REQUEST_RE = re.compile(
     r"\b(explain|review|refactor|analy[sz]e|debug)\b.{0,30}\b(code|snippet|function|class|method)\b",
     re.I,
 )
+_FILE_PATH_RE = re.compile(
+    r"(?<![\w/])((?:[\w.-]+/)*[\w.-]+\.[A-Za-z0-9]{1,12})(?![\w/])"
+)
+_EDIT_VERB_RE = re.compile(
+    r"\b(replace|update|modify|edit|change|rewrite|refactor|create|add|insert|"
+    r"convert|implement|fix)\b",
+    re.I,
+)
+_CREATE_FILE_RE = re.compile(r"\b(create|add|new)\b.{0,40}\bfile\b", re.I)
+
+
+def github_file_target(
+    message: str, attachments: list[dict[str, Any]] | None = None
+) -> tuple[str | None, str | None, bool]:
+    match = _FILE_PATH_RE.search(message)
+    path = match.group(1).strip("`'\"") if match else None
+    if path is None:
+        for attachment in reversed(attachments or []):
+            if str(attachment.get("destination", "")) != "github":
+                continue
+            filename = str(attachment.get("filename") or "").strip()
+            if filename:
+                path = filename
+                break
+    return path, None, bool(_CREATE_FILE_RE.search(message))
+
+
+def is_github_file_update_request(
+    message: str, attachments: list[dict[str, Any]] | None = None
+) -> bool:
+    if not _EDIT_VERB_RE.search(message):
+        return False
+    path, _, _ = github_file_target(message, attachments)
+    return bool(path)
 
 
 def classify_intent(message: str) -> str:
@@ -77,6 +114,8 @@ def classify_intent(message: str) -> str:
         return "tests"
     if _DOC_GEN_RE.search(message):
         return "documentation"
+    if is_github_file_update_request(message):
+        return "code_assistant"
     if _CODE_REQUEST_RE.search(message) and _CODE_RE.search(message):
         return "code_assistant"
     if _INCIDENT_RE.search(message):
@@ -107,13 +146,23 @@ def build_tool_inputs(
     tools: list[str],
     message: str,
     history: list[dict[str, Any]],
+    attachments: list[dict[str, Any]] | None = None,
 ) -> dict[str, dict[str, Any]]:
     code = extract_code_blocks(message)
     if code is None and _looks_like_code(message):
         code = message
+    attachment_text = "\n\n".join(
+        f"{item.get('filename', 'attachment')}:\n{item.get('text', '')}"
+        for item in (attachments or [])
+        if str(item.get("text", "")).strip()
+    )
+    if code is None and attachment_text and intent in {"code_assistant", "tests"}:
+        code = attachment_text
     prior_text = "\n\n".join(
         f"{item.get('role', 'user')}: {item.get('content', '')}" for item in history[-8:]
     )
+    if attachment_text:
+        prior_text = f"{prior_text}\n\nAttached documents:\n{attachment_text}".strip()
     inputs: dict[str, dict[str, Any]] = {}
 
     for tool in tools:
@@ -134,6 +183,15 @@ def build_tool_inputs(
                     "framework": "auto",
                     "requirements": truncate(message, 1_000),
                 }
+        elif tool == "propose_github_file_update":
+            path, repo_full_name, create_new = github_file_target(message, attachments)
+            if path:
+                inputs[tool] = {
+                    "instruction": truncate(message, 4_000),
+                    "path": path,
+                    "repo_full_name": repo_full_name,
+                    "create_new": create_new,
+                }
         elif tool == "investigate_api_failure":
             payload: dict[str, Any] = {}
             status_match = re.search(r"\b([45]\d{2})\b", message)
@@ -147,7 +205,10 @@ def build_tool_inputs(
                 endpoint_match = re.search(r"(https?://\S+|/api/\S+|/[a-z][\w\-/]*)", message)
                 if endpoint_match:
                     payload["endpoint"] = endpoint_match.group(1).rstrip(".,)")
-            payload["error_message"] = truncate(message, 1_500)
+            evidence_message = message
+            if attachment_text:
+                evidence_message = f"{message}\n\nAttached evidence:\n{attachment_text}"
+            payload["error_message"] = truncate(evidence_message, 12_000)
             if re.search(r"traceback|stack trace|\n\s+at\s+\w+", message, re.I):
                 payload["stack_trace"] = truncate(message, 8_000)
             if re.search(r"\blog(s)?\b|\d{4}-\d{2}-\d{2}", message, re.I):

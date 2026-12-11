@@ -1,11 +1,34 @@
+import csv
 import io
+import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from app.core.errors import ValidationAppError
 
-SUPPORTED_EXTENSIONS = {".txt", ".md", ".markdown", ".pdf", ".docx"}
+SUPPORTED_EXTENSIONS = {
+    ".txt",
+    ".md",
+    ".markdown",
+    ".pdf",
+    ".docx",
+    ".xlsx",
+    ".csv",
+    ".json",
+    ".yaml",
+    ".yml",
+    # Plain-text source files can be indexed and sent to the code workflow.
+    ".py", ".pyw", ".js", ".jsx", ".ts", ".tsx", ".java", ".kt", ".kts",
+    ".cs", ".c", ".h", ".cpp", ".hpp", ".go", ".rs", ".php", ".rb",
+    ".swift", ".dart", ".sh", ".bash", ".ps1", ".bat", ".cmd", ".html",
+    ".css", ".scss", ".sass", ".less", ".xml", ".graphql", ".gql",
+    ".proto", ".tf", ".sol", ".asm", ".sql", ".jsonc", ".toml",
+}
+
+ALLOWED_EXTENSIONS_LABEL = ", ".join(
+    sorted(extension.lstrip(".").upper() for extension in SUPPORTED_EXTENSIONS)
+)
 
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
 
@@ -41,16 +64,30 @@ def extract_document(filename: str, content: bytes) -> ExtractedDocument:
     extension = file_extension(filename)
     if extension not in SUPPORTED_EXTENSIONS:
         raise ValidationAppError(
-            "Unsupported file type. Upload a TXT, Markdown, PDF or DOCX file."
+            f"Unsupported file type. Allowed types: {ALLOWED_EXTENSIONS_LABEL}."
         )
     if not content:
         raise ValidationAppError("The uploaded file is empty.")
 
-    if extension in {".txt", ".md", ".markdown"}:
+    if extension in {
+        ".txt", ".md", ".markdown", ".py", ".pyw", ".js", ".jsx", ".ts", ".tsx",
+        ".java", ".kt", ".kts", ".cs", ".c", ".h", ".cpp", ".hpp", ".go", ".rs",
+        ".php", ".rb", ".swift", ".dart", ".sh", ".bash", ".ps1", ".bat", ".cmd",
+        ".html", ".css", ".scss", ".sass", ".less", ".xml", ".graphql", ".gql",
+        ".proto", ".tf", ".sol", ".asm", ".sql", ".jsonc", ".toml",
+    }:
         return _extract_text(filename, extension, content)
     if extension == ".pdf":
         return _extract_pdf(filename, content)
-    return _extract_docx(filename, content)
+    if extension == ".docx":
+        return _extract_docx(filename, content)
+    if extension == ".xlsx":
+        return _extract_xlsx(filename, content)
+    if extension == ".csv":
+        return _extract_csv(filename, content)
+    if extension == ".json":
+        return _extract_json(filename, content)
+    return _extract_yaml(filename, content)
 
 
 def _decode(content: bytes) -> str:
@@ -181,6 +218,115 @@ def _extract_docx(filename: str, content: bytes) -> ExtractedDocument:
     if not segments:
         raise ValidationAppError("No readable text was found in the DOCX file.")
     return ExtractedDocument(filename=filename, file_type="docx", segments=segments)
+
+
+def _table_text(rows: list[list[str]], *, max_rows: int = 2500) -> str:
+    lines: list[str] = []
+    for row in rows[:max_rows]:
+        cells = [" ".join((cell or "").split()) for cell in row]
+        if any(cells):
+            lines.append(" | ".join(cells))
+    if len(rows) > max_rows:
+        lines.append(f"... [{len(rows) - max_rows} additional rows omitted from the index]")
+    return "\n".join(lines)
+
+
+def _extract_xlsx(filename: str, content: bytes) -> ExtractedDocument:
+    from openpyxl import load_workbook
+
+    try:
+        workbook = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+    except Exception as exc:  # noqa: BLE001
+        raise ValidationAppError("The XLSX workbook could not be read.") from exc
+
+    segments: list[TextSegment] = []
+    try:
+        for worksheet in workbook.worksheets:
+            rows = [
+                ["" if value is None else str(value) for value in row]
+                for row in worksheet.iter_rows(values_only=True)
+            ]
+            text = _table_text(rows)
+            if text.strip():
+                segments.append(TextSegment(text=text, section=worksheet.title))
+        sheet_count = len(workbook.worksheets)
+    finally:
+        workbook.close()
+
+    if not segments:
+        raise ValidationAppError("No readable rows were found in the XLSX workbook.")
+    return ExtractedDocument(
+        filename=filename,
+        file_type="xlsx",
+        segments=segments,
+        pages=sheet_count,
+    )
+
+
+def _extract_csv(filename: str, content: bytes) -> ExtractedDocument:
+    text = _clean(_decode(content))
+    if not text:
+        raise ValidationAppError("No readable text was found in the CSV file.")
+    sample = text[:4096]
+    try:
+        dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
+    except csv.Error:
+        dialect = csv.excel
+    rows = list(csv.reader(io.StringIO(text), dialect))
+    table = _table_text(rows)
+    if not table.strip():
+        raise ValidationAppError("No readable rows were found in the CSV file.")
+    return ExtractedDocument(
+        filename=filename,
+        file_type="csv",
+        segments=[TextSegment(text=table, section=Path(filename).stem)],
+    )
+
+
+def _extract_json(filename: str, content: bytes) -> ExtractedDocument:
+    text = _decode(content)
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise ValidationAppError(
+            f"The JSON file is invalid at line {exc.lineno}, column {exc.colno}."
+        ) from exc
+    pretty = json.dumps(payload, indent=2, ensure_ascii=False, default=str)
+    if not pretty.strip():
+        raise ValidationAppError("The JSON file did not contain any readable data.")
+    return ExtractedDocument(
+        filename=filename,
+        file_type="json",
+        segments=[TextSegment(text=pretty, section=Path(filename).stem)],
+    )
+
+
+def _extract_yaml(filename: str, content: bytes) -> ExtractedDocument:
+    import yaml
+
+    text = _decode(content)
+    try:
+        payload = yaml.safe_load(text)
+    except yaml.YAMLError as exc:
+        raise ValidationAppError("The YAML file could not be parsed.") from exc
+    if payload is None:
+        raise ValidationAppError("The YAML file did not contain any readable data.")
+    if isinstance(payload, (dict, list)):
+        rendered = yaml.safe_dump(
+            payload,
+            sort_keys=False,
+            allow_unicode=True,
+            default_flow_style=False,
+        )
+    else:
+        rendered = str(payload)
+    if not rendered.strip():
+        raise ValidationAppError("The YAML file did not contain any readable data.")
+    return ExtractedDocument(
+        filename=filename,
+        file_type=file_extension(filename).lstrip("."),
+        segments=[TextSegment(text=rendered, section=Path(filename).stem)],
+    )
 
 
 def split_into_chunks(

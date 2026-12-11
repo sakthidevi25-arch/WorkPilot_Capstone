@@ -13,11 +13,11 @@ _TOKEN_RE = re.compile(r"[a-z0-9_]+")
 
 
 class EmbeddingService:
-    """Gemini embeddings in live mode, deterministic hash embeddings in demo mode.
+    """Gemini embeddings when a Gemini key is configured, hash embeddings otherwise.
 
-    Hash embeddings keep the offline/demo experience functional. They are never
-    used when a Gemini key is configured, and the active backend is surfaced in
-    API responses and the UI.
+    The chat provider can be Groq or OpenRouter even when Gemini embeddings are
+    unavailable. Hash embeddings keep RAG functional in that case, and the active
+    backend is surfaced in API responses and the UI.
     """
 
     def __init__(self, settings: Settings) -> None:

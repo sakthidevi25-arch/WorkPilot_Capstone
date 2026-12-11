@@ -42,7 +42,7 @@ export default function Modal({
       <button
         type="button"
         aria-label="Close dialog"
-        className="absolute inset-0 bg-slate-950/75 backdrop-blur-sm"
+        className="absolute inset-0 bg-[#28243D]/35 backdrop-blur-sm"
         onClick={onClose}
       />
       <div
@@ -50,14 +50,14 @@ export default function Modal({
         aria-modal="true"
         aria-label={title}
         className={cn(
-          "relative z-10 w-full animate-fade-up overflow-hidden rounded-2xl border border-white/10 bg-slate-900 shadow-2xl shadow-black/50",
+          "relative z-10 w-full animate-fade-up overflow-hidden rounded-[10px] border border-slate-200 bg-white shadow-[0_18px_45px_rgba(16,24,40,0.12)]",
           widthClass,
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
           <div>
-            <h2 className="text-base font-semibold text-white">{title}</h2>
-            {description && <p className="mt-1 text-sm text-slate-400">{description}</p>}
+            <h2 className="text-base font-semibold text-[#28243D]">{title}</h2>
+            {description && <p className="mt-1 text-sm text-[#77738D]">{description}</p>}
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
             <X className="h-4 w-4" />
@@ -65,7 +65,7 @@ export default function Modal({
         </div>
         <div className="max-h-[70vh] overflow-y-auto px-5 py-4">{children}</div>
         {footer && (
-          <div className="flex items-center justify-end gap-2 border-t border-white/10 bg-slate-950/40 px-5 py-3">
+          <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">
             {footer}
           </div>
         )}

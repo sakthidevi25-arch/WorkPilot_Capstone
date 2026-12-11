@@ -1,14 +1,16 @@
+import asyncio
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from app.core.config import Settings
 from app.services.embeddings import EmbeddingService
 from app.services.llm import LLMService
+from app.services.retrieval import RetrievalResult, retrieve_project_context
 
 DEMO_BANNER = (
-    "> **Demo mode - no Gemini API key configured.** "
+    "> **Demo mode - no LLM provider API key configured.** "
     "This output was produced by local deterministic rules, not by an AI model. "
     "Do not treat it as a real finding."
 )
@@ -19,6 +21,30 @@ class ToolContext:
     settings: Settings
     llm: LLMService
     embeddings: EmbeddingService
+    project_ids: list[str] = field(default_factory=list)
+    user_id: str | None = None
+    history: list[dict[str, Any]] = field(default_factory=list)
+    db: Any | None = None
+    project: Any | None = None
+    user: Any | None = None
+    conversation_id: str | None = None
+
+    async def retrieve(
+        self,
+        query: str,
+        *,
+        top_k: int = 5,
+        history: list[dict[str, Any]] | None = None,
+    ) -> RetrievalResult:
+        return await asyncio.to_thread(
+            retrieve_project_context,
+            query=query,
+            settings=self.settings,
+            embeddings=self.embeddings,
+            project_ids=self.project_ids,
+            history=self.history if history is None else history,
+            top_k=top_k,
+        )
 
 
 def demo_note(settings: Settings) -> str:

@@ -37,11 +37,13 @@ def create_conversation(
     title: str,
     workspace: str,
     task_mode: str,
+    project_id: str | None = None,
 ) -> Conversation:
     conversation = Conversation(
         title=derive_title(title),
         workspace=workspace,
         task_mode=task_mode,
+        project_id=project_id,
     )
     db.add(conversation)
     db.commit()
@@ -66,12 +68,15 @@ def list_conversations(
     *,
     search: str | None = None,
     workspace: str | None = None,
+    project_id: str | None = None,
 ) -> list[Conversation]:
     statement = (
         select(Conversation)
         .options(selectinload(Conversation.messages))
         .order_by(Conversation.updated_at.desc())
     )
+    if project_id:
+        statement = statement.where(Conversation.project_id == project_id)
     if workspace:
         statement = statement.where(Conversation.workspace == workspace)
     if search:
@@ -145,6 +150,7 @@ def conversation_to_summary(conversation: Conversation, *, include_messages: boo
     kwargs = {
         "id": conversation.id,
         "title": conversation.title,
+        "project_id": conversation.project_id,
         "workspace": conversation.workspace,
         "task_mode": conversation.task_mode,
         "preview": preview,

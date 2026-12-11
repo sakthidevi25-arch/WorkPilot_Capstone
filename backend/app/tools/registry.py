@@ -5,12 +5,14 @@ from typing import Any
 from pydantic import BaseModel
 
 from app.core.config import Settings
+from app.schemas.converter import ConvertFileInput
 from app.schemas.tools import (
     AnalyzeCodeInput,
     GenerateDocumentationInput,
     GenerateEngineeringReportInput,
     GenerateUnitTestsInput,
     InvestigateApiFailureInput,
+    ProposeGitHubEditInput,
     SearchProjectDocsInput,
     ToolInfo,
 )
@@ -18,6 +20,8 @@ from app.tools.base import ToolContext
 from app.tools.code_analysis import run_analyze_code
 from app.tools.documentation import run_generate_documentation
 from app.tools.engineering_report import run_generate_engineering_report
+from app.tools.file_converter import run_convert_file
+from app.tools.github_code_edit import run_propose_github_file_update
 from app.tools.incident_investigation import run_investigate_api_failure
 from app.tools.project_docs import run_search_project_docs
 from app.tools.test_generation import run_generate_unit_tests
@@ -54,6 +58,18 @@ TOOL_REGISTRY: dict[str, ToolSpec] = {
         task_modes=["code_assistant", "tests"],
         input_model=AnalyzeCodeInput,
         runner=run_analyze_code,
+        requires_llm=True,
+    ),
+    "propose_github_file_update": ToolSpec(
+        name="propose_github_file_update",
+        description=(
+            "Read a file from the connected GitHub repository, generate a complete "
+            "AI edit (or a new file), and return a before/after diff and approval-ready "
+            "proposal. This tool never commits; the user must approve the proposal."
+        ),
+        task_modes=["code_assistant"],
+        input_model=ProposeGitHubEditInput,
+        runner=run_propose_github_file_update,
         requires_llm=True,
     ),
     "investigate_api_failure": ToolSpec(
@@ -100,6 +116,17 @@ TOOL_REGISTRY: dict[str, ToolSpec] = {
         runner=run_generate_engineering_report,
         requires_llm=True,
     ),
+    "convert_file": ToolSpec(
+        name="convert_file",
+        description=(
+            "Convert DOCX, XLSX, PPTX or PDF files into another supported office format "
+            "and return a secure, downloadable result."
+        ),
+        task_modes=["converter"],
+        input_model=ConvertFileInput,
+        runner=run_convert_file,
+        requires_llm=False,
+    ),
 }
 
 
@@ -108,7 +135,7 @@ def get_tool(name: str) -> ToolSpec | None:
 
 
 def get_tool_infos(settings: Settings) -> list[ToolInfo]:
-    available = settings.has_gemini_key or settings.is_mock
+    available = settings.has_any_llm_key or settings.is_mock
     return [
         ToolInfo(
             name=spec.name,

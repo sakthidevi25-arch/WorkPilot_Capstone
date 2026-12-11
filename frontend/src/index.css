@@ -4,6 +4,18 @@
 
 :root {
   color-scheme: light;
+  --ui-canvas: #f5f7fa;
+  --ui-surface: #ffffff;
+  --ui-surface-subtle: #f8fafc;
+  --ui-ink: #172033;
+  --ui-muted: #667085;
+  --ui-faint: #98a2b3;
+  --ui-line: #e4e7ec;
+  --ui-accent: #2563eb;
+  --ui-accent-soft: #eff6ff;
+  --ui-radius: 10px;
+  --ui-shadow: 0 8px 24px rgba(16, 24, 40, 0.06);
+  --ui-shadow-float: 0 18px 45px rgba(16, 24, 40, 0.12);
 }
 
 html,
@@ -13,19 +25,15 @@ body,
 }
 
 body {
-  @apply text-[#28243D] antialiased;
-  background-color: #F8F7FF;
-  background-image:
-    radial-gradient(900px 600px at 50% -10%, rgba(115, 87, 232, 0.08), transparent 70%),
-    radial-gradient(700px 500px at 90% 0%, rgba(75, 163, 242, 0.06), transparent 72%);
-  background-attachment: fixed;
-  background-repeat: no-repeat;
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif;
+  @apply antialiased;
+  background: var(--ui-canvas);
+  color: var(--ui-ink);
+  font-family: "Avenir Next", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #c7c2e6 transparent;
+  scrollbar-color: #cbd5e1 transparent;
 }
 
 *::-webkit-scrollbar {
@@ -34,7 +42,7 @@ body {
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: #c7c2e6;
+  background-color: #cbd5e1;
   border-radius: 9999px;
 }
 
@@ -43,37 +51,43 @@ body {
 }
 
 ::selection {
-  background: rgba(115, 87, 232, 0.18);
+  background: rgba(37, 99, 235, 0.16);
 }
 
 @layer components {
   .glass-panel {
-    @apply border border-[#E5E0F5] bg-white/90 backdrop-blur-xl shadow-[0_30px_60px_-40px_rgba(115,87,232,0.25)];
+    @apply border bg-white/95 shadow-[0_8px_24px_rgba(16,24,40,0.06)];
+    border-color: var(--ui-line);
   }
 
   .surface-card {
-    @apply rounded-2xl border border-[#E5E0F5] bg-white shadow-[0_20px_50px_-30px_rgba(40,36,61,0.12)];
+    @apply rounded-[10px] border bg-white;
+    border-color: var(--ui-line);
+    box-shadow: var(--ui-shadow);
   }
 
   .icon-button {
-    @apply inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#E5E0F5] bg-white text-[#77738D] transition hover:border-[#d7d0f3] hover:bg-[#F8F7FF] hover:text-[#28243D] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex h-9 w-9 items-center justify-center rounded-[10px] border bg-white text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 disabled:cursor-not-allowed disabled:opacity-40;
+    border-color: var(--ui-line);
   }
 
   .primary-button {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_18px_40px_-24px_rgba(115,87,232,0.9)] transition hover:bg-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/60 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-[10px] bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600 hover:shadow-md active:translate-y-px focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .ghost-button {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-[#E5E0F5] bg-white px-3 py-2 text-sm font-medium text-[#28243D] transition hover:border-[#d7d0f3] hover:bg-[#F8F7FF] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex items-center justify-center gap-2 rounded-[10px] border bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 active:translate-y-px focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 disabled:cursor-not-allowed disabled:opacity-40;
+    border-color: var(--ui-line);
   }
 
   .field {
-    @apply w-full rounded-xl border border-[#E5E0F5] bg-white px-3 py-2.5 text-sm text-[#28243D] outline-none transition placeholder:text-[#9b97b5] focus:border-brand-400 focus:ring-2 focus:ring-brand-500/15;
+    @apply w-full rounded-[10px] border bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15;
+    border-color: var(--ui-line);
   }
 }
 
 .markdown-body {
-  @apply prose prose-invert prose-sm max-w-none prose-headings:scroll-mt-24 prose-headings:font-semibold prose-h1:text-xl prose-h2:mt-6 prose-h2:text-lg prose-h3:text-base prose-p:leading-7 prose-a:text-brand-300 prose-a:no-underline hover:prose-a:underline prose-strong:text-white prose-blockquote:border-l-brand-400/60 prose-blockquote:bg-white/[0.035] prose-blockquote:px-4 prose-blockquote:py-1 prose-blockquote:not-italic prose-code:rounded prose-code:bg-white/10 prose-code:px-1.5 prose-code:py-0.5 prose-code:font-medium prose-code:text-brand-200 prose-code:before:content-none prose-code:after:content-none prose-pre:bg-transparent prose-pre:p-0 prose-li:my-1 prose-table:text-sm prose-th:border-white/15 prose-th:bg-white/5 prose-td:border-white/10 prose-hr:border-white/10;
+  @apply prose prose-sm max-w-none text-[#3d3852] prose-headings:scroll-mt-24 prose-headings:font-semibold prose-headings:text-[#28243D] prose-h1:text-xl prose-h2:mt-6 prose-h2:text-lg prose-h3:text-base prose-p:leading-7 prose-p:text-[#3d3852] prose-a:text-brand-600 prose-a:no-underline hover:prose-a:underline prose-strong:text-[#28243D] prose-blockquote:border-l-brand-300 prose-blockquote:bg-[#F8F7FF] prose-blockquote:px-4 prose-blockquote:py-1 prose-blockquote:not-italic prose-blockquote:text-[#4b4763] prose-code:rounded prose-code:bg-[#F0EDFF] prose-code:px-1.5 prose-code:py-0.5 prose-code:font-medium prose-code:text-brand-700 prose-code:before:content-none prose-code:after:content-none prose-pre:bg-transparent prose-pre:p-0 prose-li:my-1 prose-li:text-[#3d3852] prose-table:text-sm prose-th:border-[#E5E0F5] prose-th:bg-[#F6F4FC] prose-th:text-[#28243D] prose-td:border-[#E5E0F5] prose-hr:border-[#E5E0F5];
 }
 
 .markdown-body pre {
@@ -81,16 +95,16 @@ body {
 }
 
 .markdown-body pre code {
-  @apply block overflow-x-auto rounded-xl border border-white/10 bg-[#0b1120] p-4 text-[13px] leading-6;
+  @apply block overflow-x-auto rounded-xl border border-[#E5E0F5] bg-[#F8F7FF] p-4 text-[13px] leading-6 text-[#28243D];
   font-family: "Cascadia Code", "JetBrains Mono", Consolas, ui-monospace, monospace;
 }
 
 .markdown-body pre code.hljs {
-  background: #0b1120;
+  background: #f8f7ff;
 }
 
 .markdown-body .hljs {
-  color: #dbe4ff;
+  color: #28243d;
 }
 
 .markdown-body table {
@@ -98,29 +112,11 @@ body {
 }
 
 .markdown-body img {
-  @apply rounded-xl border border-white/10;
-}
-
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: -1;
-  background: radial-gradient(520px 340px at 14% 12%, rgba(75, 163, 242, 0.07), transparent 76%);
-}
-
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: -1;
-  background: radial-gradient(460px 320px at 86% 18%, rgba(115, 87, 232, 0.07), transparent 78%);
+  @apply rounded-xl border border-[#E5E0F5];
 }
 
 .thinking-dot {
-  @apply h-1.5 w-1.5 rounded-full bg-brand-300;
+  @apply h-1.5 w-1.5 rounded-full bg-brand-500;
   animation: blink 1.4s infinite both;
 }
 

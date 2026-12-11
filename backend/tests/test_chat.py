@@ -93,6 +93,19 @@ def test_incident_mode_accepts_user_evidence(client):
     assert "possible causes" in content.lower()
 
 
+def test_documentation_mode_attaches_download_filename(client):
+    response = _post_chat(
+        client,
+        "Write a README for the orders service",
+        task_mode="documentation",
+        workspace=f"test-docs-{uuid.uuid4()}",
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["task_mode"] == "documentation"
+    assert data["message"]["metadata"]["filename"].endswith(".md")
+
+
 def test_project_docs_mode_with_no_documents_is_honest(client):
     response = _post_chat(
         client,

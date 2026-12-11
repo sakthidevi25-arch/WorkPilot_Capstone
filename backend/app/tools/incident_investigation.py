@@ -1,8 +1,6 @@
 import logging
 import re
 
-from app.core.errors import AppError
-from app.rag.vectorstore import search_documents
 from app.schemas.common import Citation
 from app.schemas.tools import (
     ApiFailureCause,
@@ -198,15 +196,10 @@ async def run_investigate_api_failure(
     )
     citations: list[Citation] = []
     if query.strip():
-        try:
-            citations = search_documents(
-                query=query,
-                top_k=4,
-                settings=context.settings,
-                embeddings=context.embeddings,
-            )
-        except AppError as exc:
-            logger.warning("Document lookup during incident investigation failed: %s", exc.code)
+        result = await context.retrieve(query, top_k=4)
+        citations = result.citations
+        if result.warning:
+            logger.warning("Document lookup during incident investigation failed: %s", result.warning)
 
     causes = _causes(input)
     likely = next((cause for cause in causes if cause.confidence == "likely"), causes[0])

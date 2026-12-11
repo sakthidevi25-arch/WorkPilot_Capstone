@@ -10,6 +10,7 @@ TaskMode = Literal[
     "tests",
     "documentation",
     "reports",
+    "converter",
 ]
 
 ToolName = Literal[
@@ -19,11 +20,13 @@ ToolName = Literal[
     "generate_unit_tests",
     "generate_documentation",
     "generate_engineering_report",
+    "convert_file",
 ]
 
 
 class Citation(BaseModel):
     source_id: str
+    project_id: str | None = None
     filename: str
     page: int | None = None
     section: str | None = None
@@ -49,6 +52,8 @@ class HealthResponse(BaseModel):
     environment: str
     llm_mode: str
     llm_configured: bool
+    llm_provider: str = ""
+    llm_providers: list[dict[str, Any]] = Field(default_factory=list)
     demo_mode: bool
     database: str
     vector_store: str

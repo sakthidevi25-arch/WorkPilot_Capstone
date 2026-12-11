@@ -9,11 +9,25 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.api import chat, conversations, documents, health, reports, tools
+from app.api import (
+    chat,
+    conversations,
+    converter,
+    documents,
+    exports,
+    github_code,
+    health,
+    incidents,
+    projects,
+    reports,
+    sql_assistant,
+    tools,
+)
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.logging import configure_logging, request_id_var
-from app.models.db import init_db
+from app.models.db import get_session_factory, init_db
+from app.services.chat_attachments import purge_expired_attachments
 from app.workflows.graph import WorkflowRunner
 
 logger = logging.getLogger(__name__)
@@ -25,13 +39,18 @@ async def lifespan(app: FastAPI):
     configure_logging(settings.log_level)
     settings.ensure_directories()
     init_db()
+    with get_session_factory()() as db:
+        purge_expired_attachments(db, settings)
     app.state.settings = settings
     app.state.workflow = WorkflowRunner(settings)
     logger.info(
-        "WorkPilot AI starting | environment=%s | llm_mode=%s | demo=%s",
+        "WorkPilot AI starting | environment=%s | llm_mode=%s | demo=%s | "
+        "llm_providers=%s | primary=%s",
         settings.app_env,
         settings.effective_llm_mode,
         settings.is_mock,
+        ",".join(settings.configured_llm_providers) or "none",
+        (settings.configured_llm_providers or ["none"])[0],
     )
     yield
     logger.info("WorkPilot AI shutting down")
@@ -58,9 +77,16 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(chat.router)
     app.include_router(conversations.router)
+    app.include_router(projects.router)
+    app.include_router(projects.users_router)
+    app.include_router(github_code.router)
     app.include_router(documents.router)
+    app.include_router(incidents.router)
     app.include_router(tools.router)
     app.include_router(reports.router)
+    app.include_router(sql_assistant.router)
+    app.include_router(converter.router)
+    app.include_router(exports.router)
 
     @app.middleware("http")
     async def request_context(request: Request, call_next):

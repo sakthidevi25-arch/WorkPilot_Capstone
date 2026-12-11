@@ -19,7 +19,7 @@ import { cn } from "../lib/utils";
 import type { ToastKind } from "./Toast";
 
 const MAX_UPLOAD_MB = 20;
-const ALLOWED_FILE = /\.(txt|md|markdown|pdf|docx)$/i;
+const ALLOWED_FILE = /\.(txt|md|markdown|pdf|docx|xlsx|csv|json|ya?ml)$/i;
 
 interface KnowledgePanelProps {
   open: boolean;
@@ -79,7 +79,7 @@ export default function KnowledgePanel({
 
   const uploadFile = async (file: File) => {
     if (!ALLOWED_FILE.test(file.name)) {
-      setError("Unsupported file. Use TXT, Markdown, PDF or DOCX.");
+      setError("Unsupported file. Use TXT, Markdown, PDF, DOCX, XLSX, CSV, JSON or YAML.");
       return;
     }
     if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
@@ -135,20 +135,20 @@ export default function KnowledgePanel({
       <button
         type="button"
         aria-label="Close knowledge base"
-        className="absolute inset-0 bg-slate-950/70 backdrop-blur-sm"
+        className="absolute inset-0 bg-[#28243D]/35 backdrop-blur-sm"
         onClick={onClose}
       />
       <aside
-        className="absolute inset-y-0 right-0 flex w-full max-w-md animate-slide-in flex-col border-l border-white/10 bg-slate-950 shadow-2xl shadow-black/50"
+        className="absolute inset-y-0 right-0 flex w-full max-w-md animate-slide-in flex-col border-l border-slate-200 bg-white shadow-[0_18px_45px_rgba(16,24,40,0.12)]"
         aria-label="Knowledge base"
       >
-        <header className="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-brand-400/25 bg-brand-500/10 text-brand-300">
+          <header className="flex h-16 shrink-0 items-center gap-3 border-b border-slate-200 px-5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-brand-200 bg-brand-50 text-brand-600">
             <BookOpenCheck className="h-4 w-4" />
           </div>
           <div className="min-w-0 flex-1">
-            <h2 className="text-sm font-semibold text-white">Knowledge base</h2>
-            <p className="truncate text-[11px] text-slate-500">
+            <h2 className="text-sm font-semibold text-[#28243D]">Knowledge base</h2>
+            <p className="truncate text-[11px] text-[#77738D]">
               Ground answers in your own project documents
             </p>
           </div>
@@ -168,22 +168,22 @@ export default function KnowledgePanel({
             className={cn(
               "rounded-2xl border border-dashed p-5 text-center transition",
               dragging
-                ? "border-brand-400/60 bg-brand-500/10"
-                : "border-white/15 bg-white/[0.02] hover:border-white/25",
+                ? "border-brand-400 bg-brand-50"
+                : "border-[#d8ceff] bg-[#F8F7FF] hover:border-brand-300",
             )}
           >
-            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-white/5 text-slate-300">
+            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-[#E5E0F5] bg-white text-brand-500 shadow-sm">
               {uploading ? (
                 <Loader2 className="h-5 w-5 animate-spin" />
               ) : (
                 <UploadCloud className="h-5 w-5" />
               )}
             </div>
-            <p className="mt-2.5 text-sm font-medium text-slate-200">
+            <p className="mt-2.5 text-sm font-medium text-[#28243D]">
               {uploading ? "Indexing document…" : "Drop a document here"}
             </p>
-            <p className="mt-1 text-[11px] leading-4 text-slate-500">
-              TXT, Markdown, PDF or DOCX · up to {MAX_UPLOAD_MB} MB
+            <p className="mt-1 text-[11px] leading-4 text-[#77738D]">
+              TXT, Markdown, PDF, DOCX, XLSX, CSV, JSON or YAML · up to {MAX_UPLOAD_MB} MB
             </p>
             <button
               type="button"
@@ -196,7 +196,7 @@ export default function KnowledgePanel({
             <input
               ref={fileInputRef}
               type="file"
-              accept=".txt,.md,.markdown,.pdf,.docx"
+              accept=".txt,.md,.markdown,.pdf,.docx,.xlsx,.csv,.json,.yaml,.yml"
               className="hidden"
               onChange={(event) => {
                 const file = event.target.files?.[0];
@@ -207,19 +207,19 @@ export default function KnowledgePanel({
           </div>
 
           {error && (
-            <div className="mt-3 flex items-start gap-2 rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+            <div className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
               <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {data?.demo_mode && (
-            <div className="mt-3 rounded-xl border border-amber-400/20 bg-amber-400/[0.07] px-3 py-2.5 text-[11px] leading-5 text-amber-200/90">
-              <p className="flex items-center gap-1.5 font-medium text-amber-200">
+            <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] leading-5 text-amber-800">
+              <p className="flex items-center gap-1.5 font-medium text-amber-900">
                 <FlaskConical className="h-3.5 w-3.5" />
                 Demo retrieval index
               </p>
-              <p className="mt-1 text-amber-200/70">
+              <p className="mt-1 text-amber-800/80">
                 Documents are indexed with deterministic hash embeddings. Retrieval is local and
                 clearly labelled, but semantic quality is lower than Gemini embeddings.
               </p>
@@ -228,10 +228,10 @@ export default function KnowledgePanel({
 
           <div className="mt-5 flex items-center justify-between">
             <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#77738D]">
                 Indexed documents
               </h3>
-              <p className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-600">
+              <p className="mt-0.5 flex items-center gap-2 text-[11px] text-[#9b97b5]">
                 <span>{data?.total ?? 0} documents</span>
                 <span>·</span>
                 <span>{totalChunks} chunks</span>
@@ -260,17 +260,17 @@ export default function KnowledgePanel({
 
           <div className="mt-2 space-y-2">
             {loading && !data && (
-              <div className="flex items-center justify-center gap-2 py-8 text-xs text-slate-500">
-                <Loader2 className="h-4 w-4 animate-spin" />
+              <div className="flex items-center justify-center gap-2 py-8 text-xs text-[#77738D]">
+                <Loader2 className="h-4 w-4 animate-spin text-brand-500" />
                 Loading documents…
               </div>
             )}
 
             {!loading && data && data.items.length === 0 && (
-              <div className="rounded-xl border border-white/5 bg-white/[0.02] px-4 py-8 text-center">
-                <FileText className="mx-auto h-6 w-6 text-slate-600" />
-                <p className="mt-2 text-xs text-slate-500">No documents indexed yet.</p>
-                <p className="mt-1 text-[11px] text-slate-600">
+              <div className="rounded-xl border border-[#E5E0F5] bg-[#F8F7FF] px-4 py-8 text-center">
+                <FileText className="mx-auto h-6 w-6 text-[#b9b4cf]" />
+                <p className="mt-2 text-xs text-[#77738D]">No documents indexed yet.</p>
+                <p className="mt-1 text-[11px] text-[#9b97b5]">
                   Upload an architecture doc or README, then ask a question about it.
                 </p>
               </div>
@@ -279,17 +279,17 @@ export default function KnowledgePanel({
             {data?.items.map((document) => (
               <div
                 key={document.source_id}
-                className="group rounded-xl border border-white/10 bg-slate-900/60 p-3"
+                className="group rounded-xl border border-[#E5E0F5] bg-white p-3 transition hover:border-brand-200"
               >
                 <div className="flex items-start gap-2.5">
-                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/5 text-slate-400">
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F0EDFF] text-brand-600">
                     <FileText className="h-4 w-4" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-medium text-slate-200" title={document.filename}>
+                    <p className="truncate text-xs font-medium text-[#28243D]" title={document.filename}>
                       {document.filename}
                     </p>
-                    <p className="mt-0.5 text-[10px] text-slate-500">
+                    <p className="mt-0.5 text-[10px] text-[#9b97b5]">
                       {document.file_type.toUpperCase()} · {document.chunks} chunks
                       {document.pages ? ` · ${document.pages} pages` : ""}
                       {document.uploaded_at ? ` · ${formatRelative(document.uploaded_at)}` : ""}
@@ -301,7 +301,7 @@ export default function KnowledgePanel({
                         type="button"
                         onClick={() => void deleteDocument(document.source_id)}
                         disabled={deletingId === document.source_id}
-                        className="flex h-7 w-7 items-center justify-center rounded-md bg-rose-500/20 text-rose-200 hover:bg-rose-500/30"
+                        className="flex h-7 w-7 items-center justify-center rounded-md bg-rose-100 text-rose-600 hover:bg-rose-200"
                         aria-label="Confirm delete"
                       >
                         {deletingId === document.source_id ? (
@@ -313,7 +313,7 @@ export default function KnowledgePanel({
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        className="flex h-7 w-7 items-center justify-center rounded-md bg-white/5 text-slate-400 hover:bg-white/10"
+                        className="flex h-7 w-7 items-center justify-center rounded-md bg-[#F6F4FC] text-[#77738D] hover:bg-[#F0EDFF]"
                         aria-label="Cancel delete"
                       >
                         <X className="h-3 w-3" />
@@ -323,7 +323,7 @@ export default function KnowledgePanel({
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteId(document.source_id)}
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-600 opacity-0 transition hover:bg-rose-500/15 hover:text-rose-300 group-hover:opacity-100 focus:opacity-100"
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#b9b4cf] opacity-0 transition hover:bg-rose-50 hover:text-rose-600 group-hover:opacity-100 focus:opacity-100"
                       aria-label={`Delete ${document.filename}`}
                       title="Delete document"
                     >
@@ -332,7 +332,7 @@ export default function KnowledgePanel({
                   )}
                 </div>
                 {confirmDeleteId === document.source_id && (
-                  <p className="mt-2 text-[10px] text-rose-300/80">
+                  <p className="mt-2 text-[10px] text-rose-600">
                     Delete this document and all of its indexed chunks?
                   </p>
                 )}
@@ -341,8 +341,8 @@ export default function KnowledgePanel({
           </div>
         </div>
 
-        <footer className="shrink-0 border-t border-white/10 px-5 py-3">
-          <p className="text-[10px] leading-4 text-slate-600">
+        <footer className="shrink-0 border-t border-[#E5E0F5] bg-[#F8F7FF] px-5 py-3">
+          <p className="text-[10px] leading-4 text-[#9b97b5]">
             Uploaded files stay on this machine in the local Chroma index. Duplicate uploads reuse
             the existing document.
           </p>

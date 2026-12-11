@@ -16,6 +16,10 @@ from app.workflows.routing import build_tool_inputs, classify_intent, resolve_in
         ("According to the architecture doc, which database do we use?", "project_docs"),
         ("What is dependency injection?", "general"),
         ("Draft an engineering report for this issue", "reports"),
+        (
+            "Replace palindrome code with QuickSort code in Test.txt.",
+            "code_assistant",
+        ),
     ],
 )
 def test_intent_routing_rules(message, expected):
@@ -54,6 +58,19 @@ def test_build_tool_inputs_extracts_code_and_failure_evidence():
     )
     assert "def divide" in code_inputs["analyze_code"]["code"]
     assert code_inputs["analyze_code"]["language"] == "python"
+
+
+def test_build_tool_inputs_extracts_github_file_target():
+    inputs = build_tool_inputs(
+        intent="code_assistant",
+        tools=["propose_github_file_update"],
+        message="Replace palindrome code with QuickSort code in Test.txt.",
+        history=[],
+    )
+    payload = inputs["propose_github_file_update"]
+    assert payload["path"] == "Test.txt"
+    assert payload["create_new"] is False
+    assert "QuickSort" in payload["instruction"]
 
 
 def test_build_tool_inputs_omits_missing_code():

@@ -9,6 +9,10 @@ export function truncate(value: string, length = 120): string {
 
 export function downloadText(filename: string, content: string): void {
   const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
+  downloadBlob(filename, blob);
+}
+
+export function downloadBlob(filename: string, blob: Blob): void {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
@@ -17,6 +21,10 @@ export function downloadText(filename: string, content: string): void {
   anchor.click();
   anchor.remove();
   URL.revokeObjectURL(url);
+}
+
+export function docxFilename(filename: string): string {
+  return `${filename.replace(/\.(md|markdown)$/i, "")}.docx`;
 }
 
 export function slugify(value: string): string {
@@ -38,6 +46,7 @@ export function modeLabel(mode: string): string {
     tests: "Test Generation",
     documentation: "Documentation Generator",
     reports: "Engineering Reports",
+    converter: "File Converter",
   };
   return labels[mode] ?? mode;
 }

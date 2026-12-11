@@ -2,6 +2,7 @@ import {
   BookOpenCheck,
   ClipboardList,
   FlaskConical,
+  Github,
   Loader2,
   Menu,
   Settings,
@@ -20,6 +21,7 @@ interface ChatHeaderProps {
   docCount: number | null;
   onOpenSidebar: () => void;
   onOpenKnowledge: () => void;
+  onOpenGitHubCode: () => void;
   onOpenSettings: () => void;
   onGenerateReport: () => void;
   reportLoading: boolean;
@@ -34,6 +36,7 @@ export default function ChatHeader({
   docCount,
   onOpenSidebar,
   onOpenKnowledge,
+  onOpenGitHubCode,
   onOpenSettings,
   onGenerateReport,
   reportLoading,
@@ -45,7 +48,7 @@ export default function ChatHeader({
   const demo = health?.demo_mode ?? false;
 
   return (
-    <header className="sticky top-0 z-20 border-b border-white/[0.06] bg-slate-950/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-xl">
       <div className="flex h-16 items-center gap-3 px-3 sm:px-5">
         <button
           type="button"
@@ -56,15 +59,15 @@ export default function ChatHeader({
           <Menu className="h-4 w-4" />
         </button>
 
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-gradient-to-br from-slate-800 to-slate-900 text-brand-300">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-blue-200 bg-blue-50 text-blue-700">
           <ModeIcon className="h-4 w-4" />
         </div>
 
         <div className="min-w-0 flex-1">
-          <h2 className="flex items-center gap-2 truncate text-sm font-semibold text-slate-100">
+          <h2 className="flex items-center gap-2 truncate text-sm font-semibold text-slate-900">
             {conversation?.title ?? modeInfo.label}
             {conversation && (
-              <span className="hidden rounded-full border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-normal text-slate-500 sm:inline">
+                <span className="hidden rounded-full border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-normal text-slate-500 sm:inline">
                 {conversation.message_count} messages
               </span>
             )}
@@ -81,10 +84,10 @@ export default function ChatHeader({
             className={cn(
               "hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-medium sm:inline-flex",
               offline
-                ? "border-rose-400/25 bg-rose-500/10 text-rose-200"
+                ? "border-rose-200 bg-rose-50 text-rose-600"
                 : demo
-                  ? "border-amber-400/25 bg-amber-400/10 text-amber-200"
-                  : "border-emerald-400/25 bg-emerald-400/10 text-emerald-200",
+                  ? "border-amber-200 bg-amber-50 text-amber-700"
+                  : "border-teal-200 bg-teal-50 text-teal-700",
             )}
             title={
               offline
@@ -104,6 +107,18 @@ export default function ChatHeader({
             {offline ? "Offline" : demo ? "Demo mode" : "Live"}
           </span>
 
+          {mode === "code_assistant" && (
+            <button
+              type="button"
+              onClick={onOpenGitHubCode}
+              className="ghost-button px-2.5 py-2"
+              title="Browse GitHub files and review AI code changes"
+            >
+              <Github className="h-4 w-4" />
+              <span className="hidden md:inline">GitHub code</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onOpenKnowledge}
@@ -113,7 +128,7 @@ export default function ChatHeader({
             <BookOpenCheck className="h-4 w-4" />
             <span className="hidden md:inline">Knowledge</span>
             {docCount !== null && docCount > 0 && (
-              <span className="rounded-full bg-brand-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-brand-200">
+              <span className="rounded-full bg-brand-100 px-1.5 py-0.5 text-[10px] font-semibold text-brand-700">
                 {docCount}
               </span>
             )}

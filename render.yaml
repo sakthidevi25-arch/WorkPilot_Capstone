@@ -21,7 +21,7 @@ services:
       - key: CHROMA_DIR
         value: ./data/chroma
       - key: CORS_ORIGINS
-        value: https://workpilot-frontend.onrender.com
+        value: https://workpilot-frontend-93uy.onrender.com
       - key: APP_SECRET_KEY
         generateValue: true
       - key: GROQ_API_KEY
@@ -53,4 +53,4 @@ services:
     staticPublishPath: dist
     envVars:
       - key: VITE_API_BASE_URL
-        value: https://workpilot-api.onrender.com
+        value: https://workpilot-api-0q5g.onrender.com

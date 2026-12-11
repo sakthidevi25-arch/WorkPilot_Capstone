@@ -2,6 +2,7 @@ services:
   - type: web
     name: workpilot-api
     runtime: python
+    plan: free
     rootDir: backend
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
@@ -44,8 +45,9 @@ services:
       - key: GITHUB_BRANCH
         value: main
 
-  - type: static
+  - type: web
     name: workpilot-frontend
+    runtime: static
     rootDir: frontend
     buildCommand: npm ci && npm run build
     staticPublishPath: dist

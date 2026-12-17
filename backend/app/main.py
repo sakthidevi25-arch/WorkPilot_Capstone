@@ -60,6 +60,10 @@ async def lifespan(app: FastAPI):
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    cors_origins = settings.cors_origin_list
+    deployed_frontend_origin = "https://workpilot-frontend-93uy.onrender.com"
+    if deployed_frontend_origin not in cors_origins:
+        cors_origins.append(deployed_frontend_origin)
     app = FastAPI(
         title="WorkPilot AI",
         version=settings.app_version,
@@ -69,7 +73,7 @@ def create_app() -> FastAPI:
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=settings.cors_origin_list,
+        allow_origins=cors_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

@@ -194,7 +194,18 @@ class WorkflowRunner:
             "_user": user,
             "_conversation_id": conversation_id,
         }
-        final = await self.graph.ainvoke(state)
+        final = await self.graph.ainvoke(
+            state,
+            config={
+                "run_name": "workpilot-agent-workflow",
+                "tags": ["workpilot", "agent", task_mode],
+                "metadata": {
+                    "task_mode": task_mode,
+                    "llm_mode": self.settings.effective_llm_mode,
+                    "has_attachments": bool(attachments),
+                },
+            },
+        )
         intent = str(final.get("intent", "general"))
         return WorkflowResult(
             answer=str(final.get("answer", "")),

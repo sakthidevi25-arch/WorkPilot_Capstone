@@ -28,6 +28,7 @@ from app.core.errors import AppError
 from app.core.logging import configure_logging, request_id_var
 from app.models.db import get_session_factory, init_db
 from app.services.chat_attachments import purge_expired_attachments
+from app.services.langsmith import configure_langsmith
 from app.workflows.graph import WorkflowRunner
 
 logger = logging.getLogger(__name__)
@@ -37,6 +38,7 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     settings = get_settings()
     configure_logging(settings.log_level)
+    configure_langsmith(settings)
     settings.ensure_directories()
     init_db()
     with get_session_factory()() as db:

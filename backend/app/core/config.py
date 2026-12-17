@@ -51,6 +51,12 @@ class Settings(BaseSettings):
     llm_cache_ttl_seconds: int = 900
     llm_cache_max_entries: int = 256
 
+    # LangSmith tracing is opt-in. Keys are never returned by health endpoints.
+    langchain_tracing_v2: bool = False
+    langchain_api_key: SecretStr | None = None
+    langchain_project: str = "workpilot-ai"
+    langchain_endpoint: str = "https://api.smith.langchain.com"
+
     database_url: str = f"sqlite:///{(DEFAULT_DATA_DIR / 'workpilot.db').as_posix()}"
     chroma_dir: Path = DEFAULT_DATA_DIR / "chroma"
     documents_dir: Path = DEFAULT_DATA_DIR / "documents"
@@ -77,7 +83,13 @@ class Settings(BaseSettings):
     servicenow_password: SecretStr | None = None
     servicenow_timeout_seconds: int = 30
 
-    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    # Keep local origins available for development and include the deployed
+    # frontend as a safe fallback if a Render environment variable is stale.
+    # CORS_ORIGINS in Render remains the authoritative override.
+    cors_origins: str = (
+        "http://localhost:5173,http://127.0.0.1:5173,"
+        "https://workpilot-frontend-93uy.onrender.com"
+    )
     max_upload_mb: int = 20
 
     auth_header_name: str = "X-WorkPilot-User"
@@ -164,6 +176,17 @@ class Settings(BaseSettings):
     @property
     def has_any_llm_key(self) -> bool:
         return bool(self.configured_llm_providers)
+
+    @property
+    def has_langchain_key(self) -> bool:
+        return bool(
+            self.langchain_api_key
+            and self.langchain_api_key.get_secret_value().strip()
+        )
+
+    @property
+    def langsmith_enabled(self) -> bool:
+        return self.langchain_tracing_v2 and self.has_langchain_key
 
     @property
     def is_mock(self) -> bool:

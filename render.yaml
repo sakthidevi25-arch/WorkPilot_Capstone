@@ -16,6 +16,14 @@ services:
         value: groq
       - key: LLM_FALLBACK_ENABLED
         value: "true"
+      - key: LANGCHAIN_TRACING_V2
+        value: "false"
+      - key: LANGCHAIN_PROJECT
+        value: workpilot-ai
+      - key: LANGCHAIN_ENDPOINT
+        value: https://api.smith.langchain.com
+      - key: LANGCHAIN_API_KEY
+        sync: false
       - key: DATABASE_URL
         value: sqlite:///./data/workpilot.db
       - key: CHROMA_DIR

@@ -233,6 +233,27 @@ The repository includes `render.yaml` for a FastAPI web service and a Vite stati
 
 The default Render configuration uses SQLite and ChromaDB on the service filesystem for a disposable demo. Render filesystem data is not durable across redeploys without persistent storage. For production persistence, replace `DATABASE_URL` with a managed PostgreSQL-compatible database and move Chroma/documents/uploads to a durable managed store or an approved persistent disk. The current local identity header is not a production authentication solution and should be replaced with SSO/JWT before handling sensitive data.
 
+## LangSmith tracing and evaluation
+
+LangGraph tracing is opt-in. To trace agent runs, set these backend variables:
+
+```env
+LANGCHAIN_TRACING_V2=true
+LANGCHAIN_API_KEY=lsv2_pt_...
+LANGCHAIN_PROJECT=workpilot-ai
+LANGCHAIN_ENDPOINT=https://api.smith.langchain.com
+```
+
+The API adds a safe workflow run name, task-mode tag, and non-sensitive metadata. User prompts, attachments, database objects, and credentials are not added to custom metadata. Keep the API key on the backend only.
+
+Run the bundled regression evaluation from `backend` after configuring LangSmith:
+
+```powershell
+.\.venv\Scripts\python.exe -m evals.run_langsmith_eval
+```
+
+The evaluation creates or reuses the `workpilot-agent-regression` dataset and scores expected-topic coverage plus known credential-pattern leakage. It is a smoke/regression evaluation, not a clinical or production quality certification; extend the dataset with reviewed examples before using it as a release gate.
+
 ## Limitations (MVP)
 
 - SQL Server support is configured but not validated in this environment.

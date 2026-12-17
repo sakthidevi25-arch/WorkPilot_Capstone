@@ -159,7 +159,11 @@ class Settings(BaseSettings):
     @property
     def llm_provider_order(self) -> list[str]:
         """Primary provider first, followed by the remaining providers."""
-        requested = (self.llm_provider or "groq").strip().lower()
+        requested = (
+            "gemini"
+            if self.app_env.strip().lower() == "production"
+            else (self.llm_provider or "gemini").strip().lower()
+        )
         priority = ["groq", "openrouter", "gemini"]
         if requested in priority:
             order = [requested, *[name for name in priority if name != requested]]
@@ -193,6 +197,8 @@ class Settings(BaseSettings):
         """True when the app runs in clearly-labelled demo mode."""
         if self.llm_mode == "mock":
             return True
+        if self.app_env.strip().lower() == "production":
+            return False
         if self.llm_mode == "live":
             return False
         return not self.has_any_llm_key
@@ -201,7 +207,7 @@ class Settings(BaseSettings):
     def effective_llm_mode(self) -> str:
         if self.llm_mode == "mock":
             return "mock"
-        if self.llm_mode == "live":
+        if self.llm_mode == "live" or self.app_env.strip().lower() == "production":
             return "live" if self.has_any_llm_key else "missing-key"
         return "live" if self.has_any_llm_key else "mock"
 

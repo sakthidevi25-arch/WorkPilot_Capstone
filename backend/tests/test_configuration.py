@@ -236,3 +236,19 @@ def test_gemini_embeddings_use_document_and_query_tasks(tmp_path):
     assert service.embed_documents(["architecture text"])[0] == [0.1, 0.2, 0.3]
     assert service.embed_query("architecture query") == [0.1, 0.2, 0.3]
     assert calls == ["RETRIEVAL_DOCUMENT", "RETRIEVAL_QUERY"]
+
+
+def test_production_without_key_fails_closed_instead_of_demo_mode(tmp_path):
+    settings = Settings(
+        _env_file=None,
+        app_env="production",
+        llm_mode="auto",
+        llm_provider="groq",
+        database_url=f"sqlite:///{(tmp_path / 'production.db').as_posix()}",
+        chroma_dir=tmp_path / "chroma",
+    )
+
+    assert settings.llm_provider_order == ["gemini", "groq", "openrouter"]
+    assert settings.is_mock is False
+    assert settings.effective_llm_mode == "missing-key"
+    assert settings.embedding_backend == "unconfigured"

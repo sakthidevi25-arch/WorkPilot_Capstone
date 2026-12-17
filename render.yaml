@@ -51,11 +51,11 @@ services:
       - key: GITHUB_TOKEN
         sync: false
       - key: GITHUB_OWNER
-        sync: false
+        value: sakthidevi25-arch
       - key: GITHUB_REPO
-        sync: false
+        value: WorkPilot
       - key: GITHUB_BRANCH
-        value: main
+        value: Project-Technical-and-Design-Documents
 
   - type: web
     name: workpilot-frontend

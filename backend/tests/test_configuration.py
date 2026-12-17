@@ -46,11 +46,12 @@ async def test_workflow_live_without_key_fails_fast(tmp_path):
         await runner.run(user_message="hello", task_mode="auto", history=[])
 
 
-def test_embeddings_live_without_gemini_key_fall_back_to_hash(tmp_path):
+def test_embeddings_live_without_gemini_key_are_unconfigured(tmp_path):
     settings = _live_settings(tmp_path)
     service = EmbeddingService(settings)
-    assert service.backend == "hash"
-    assert len(service.embed_query("hello")) == service.dimensions
+    assert service.backend == "unconfigured"
+    with pytest.raises(ConfigurationError):
+        service.embed_query("hello")
 
 
 def test_quota_error_is_reported_as_rate_limit():
@@ -209,3 +210,29 @@ def test_mock_mode_is_always_labelled(tmp_path):
     assert settings.effective_llm_mode == "mock"
     assert settings.embedding_backend == "hash"
     assert "hash" in settings.collection_name
+
+
+def test_gemini_embeddings_use_document_and_query_tasks(tmp_path):
+    settings = Settings(
+        _env_file=None,
+        llm_mode="live",
+        gemini_api_key="test-key",
+        embedding_model="gemini-embedding-001",
+        database_url=f"sqlite:///{(tmp_path / 'embeddings.db').as_posix()}",
+        chroma_dir=tmp_path / "chroma",
+    )
+    service = EmbeddingService(settings)
+    calls: list[str] = []
+
+    class FakeModels:
+        def embed_content(self, *, model, contents, config):
+            assert model == "gemini-embedding-001"
+            calls.append(config.task_type)
+            return SimpleNamespace(
+                embeddings=[SimpleNamespace(values=[0.1, 0.2, 0.3]) for _ in contents]
+            )
+
+    service._get_client = lambda: SimpleNamespace(models=FakeModels())
+    assert service.embed_documents(["architecture text"])[0] == [0.1, 0.2, 0.3]
+    assert service.embed_query("architecture query") == [0.1, 0.2, 0.3]
+    assert calls == ["RETRIEVAL_DOCUMENT", "RETRIEVAL_QUERY"]

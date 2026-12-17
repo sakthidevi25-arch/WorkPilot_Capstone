@@ -20,7 +20,7 @@ class Settings(BaseSettings):
 
     # Chat provider selection. Model names come from the environment so no
     # provider-specific model is baked into the application code.
-    llm_provider: str = "groq"
+    llm_provider: str = "gemini"
     llm_fallback_enabled: bool = True
 
     groq_api_key: SecretStr | None = None
@@ -280,15 +280,19 @@ class Settings(BaseSettings):
 
     @property
     def embedding_backend(self) -> str:
-        """Gemini embeddings need a Gemini key even when another LLM is primary."""
-        if self.llm_mode == "mock":
+        """Select semantic embeddings unless the app is explicitly in demo mode."""
+        if self.is_mock:
             return "hash"
-        return "gemini" if self.has_gemini_key else "hash"
+        return "gemini" if self.has_gemini_key else "unconfigured"
+
+    @property
+    def effective_embedding_dimensions(self) -> int:
+        return 384 if self.embedding_backend == "hash" else self.embedding_dimensions
 
     @property
     def collection_name(self) -> str:
         """Chroma collection name is scoped to the embedding backend + dimension."""
-        return f"project_docs_{self.embedding_backend}_{self.embedding_dimensions}"
+        return f"project_docs_{self.embedding_backend}_{self.effective_embedding_dimensions}"
 
     @property
     def database_is_sqlite(self) -> bool:

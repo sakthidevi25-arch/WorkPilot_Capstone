@@ -54,6 +54,9 @@ class HealthResponse(BaseModel):
     llm_configured: bool
     llm_provider: str = ""
     llm_providers: list[dict[str, Any]] = Field(default_factory=list)
+    embedding_backend: str = "unconfigured"
+    embedding_model: str = ""
+    embedding_dimensions: int = 0
     demo_mode: bool
     database: str
     vector_store: str

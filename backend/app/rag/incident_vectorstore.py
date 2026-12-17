@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 
 def incident_collection_name(settings: Settings) -> str:
-    return f"incident_history_{settings.embedding_backend}_{settings.embedding_dimensions}"
+    return f"incident_history_{settings.embedding_backend}_{settings.effective_embedding_dimensions}"
 
 
 def get_incident_collection(settings: Settings):
@@ -22,7 +22,7 @@ def get_incident_collection(settings: Settings):
         metadata={
             "hnsw:space": "cosine",
             "embedding_backend": settings.embedding_backend,
-            "embedding_dimensions": settings.embedding_dimensions,
+            "embedding_dimensions": settings.effective_embedding_dimensions,
         },
     )
 

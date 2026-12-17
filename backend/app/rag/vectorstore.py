@@ -35,7 +35,7 @@ def get_collection(settings: Settings):
         metadata={
             "hnsw:space": "cosine",
             "embedding_backend": settings.embedding_backend,
-            "embedding_dimensions": settings.embedding_dimensions,
+            "embedding_dimensions": settings.effective_embedding_dimensions,
         },
     )
 

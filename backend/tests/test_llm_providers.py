@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 import pytest
 
 from app.core.config import Settings
@@ -112,6 +114,7 @@ def test_primary_provider_is_first_and_fallback_can_be_disabled(tmp_path):
 def test_provider_health_is_secret_free(tmp_path):
     settings = _settings(
         tmp_path,
+        llm_provider="groq",
         groq_api_key="super-secret-groq-key",
         groq_model="groq-model",
         openrouter_api_key="super-secret-openrouter-key",
@@ -128,3 +131,31 @@ def test_provider_health_is_secret_free(tmp_path):
     serialized = str(statuses)
     assert "super-secret-groq-key" not in serialized
     assert "super-secret-openrouter-key" not in serialized
+
+
+def test_gemini_provider_generates_with_configured_model(tmp_path):
+    settings = _settings(
+        tmp_path,
+        llm_provider="gemini",
+        gemini_api_key="test-key",
+        gemini_model="gemini-test-model",
+    )
+    service = LLMService(settings)
+
+    class FakeModels:
+        def generate_content(self, **_kwargs):
+            return SimpleNamespace(text="Gemini response")
+
+    service._get_client = lambda: SimpleNamespace(models=FakeModels())
+
+    result = service._providers["gemini"].generate(
+        system="You are a test assistant.",
+        prompt="Say hello.",
+        history=None,
+        temperature=0,
+        max_tokens=16,
+        json_mode=False,
+        model=None,
+    )
+
+    assert result == "Gemini response"

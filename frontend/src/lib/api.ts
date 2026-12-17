@@ -48,9 +48,19 @@ import type {
   UserInfo,
 } from "../types";
 
+const DEFAULT_API_BASE_URL = import.meta.env.PROD
+  ? "https://workpilot-api-0q5g.onrender.com"
+  : "http://127.0.0.1:8000";
+
 export const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000"
+  import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL
 ).replace(/\/$/, "");
+
+const API_REQUEST_TIMEOUT_MS = 60_000;
+
+function requestSignal(signal?: AbortSignal | null): AbortSignal {
+  return signal || AbortSignal.timeout(API_REQUEST_TIMEOUT_MS);
+}
 
 const ACTIVE_USER_KEY = "workpilot.activeUser";
 
@@ -102,11 +112,15 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...options,
+      headers,
+      signal: requestSignal(options.signal),
+    });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw error;
     throw new ApiError(
-      `Cannot reach the WorkPilot backend at ${API_BASE_URL}. Is FastAPI running?`,
+      `Cannot reach the WorkPilot backend at ${API_BASE_URL}. Check the backend URL and network connection.`,
       0,
       "network_error",
     );
@@ -143,10 +157,15 @@ async function requestBlob(path: string, options: RequestInit = {}): Promise<Blo
 
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
-  } catch {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...options,
+      headers,
+      signal: requestSignal(options.signal),
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") throw error;
     throw new ApiError(
-      `Cannot reach the WorkPilot backend at ${API_BASE_URL}. Is FastAPI running?`,
+      `Cannot reach the WorkPilot backend at ${API_BASE_URL}. Check the backend URL and network connection.`,
       0,
       "network_error",
     );

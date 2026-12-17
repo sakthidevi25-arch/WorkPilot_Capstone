@@ -649,7 +649,7 @@ export default function App() {
           <div className="flex items-center gap-2 border-b border-rose-200 bg-rose-50 px-4 py-2 text-[11px] text-rose-700">
             <WifiOff className="h-3.5 w-3.5 shrink-0" />
             <span className="min-w-0 flex-1 truncate">
-              Backend offline — start FastAPI on port 8000. ({healthError})
+              Backend unavailable at the configured API endpoint. ({healthError})
             </span>
             <button
               type="button"

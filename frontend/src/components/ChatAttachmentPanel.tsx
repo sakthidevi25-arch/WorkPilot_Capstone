@@ -55,7 +55,7 @@ export default function ChatAttachmentPanel({
   return (
     <div className="mb-2 rounded-2xl border border-brand-200 bg-[#FBFAFF] p-3">
       <div className="flex items-start gap-2.5">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-brand-200 bg-white text-brand-600">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-brand-200 bg-[#FBF9FF] text-brand-600">
           <FileText className="h-4 w-4" />
         </div>
         <div className="min-w-0 flex-1">
@@ -71,7 +71,7 @@ export default function ChatAttachmentPanel({
           type="button"
           onClick={onCancel}
           disabled={uploading}
-          className="rounded-lg p-1 text-[#9b97b5] transition hover:bg-white hover:text-[#28243D] disabled:opacity-40"
+          className="rounded-lg p-1 text-[#9b97b5] transition hover:bg-[#FBF9FF] hover:text-[#28243D] disabled:opacity-40"
           aria-label="Remove attachment"
         >
           <X className="h-3.5 w-3.5" />
@@ -89,8 +89,8 @@ export default function ChatAttachmentPanel({
               className={cn(
                 "flex cursor-pointer items-start gap-2 rounded-xl border p-2 transition",
                 destination === option.id
-                  ? "border-brand-300 bg-white shadow-sm"
-                  : "border-transparent hover:border-[#E5E0F5] hover:bg-white/70",
+                  ? "border-brand-300 bg-[#FBF9FF] shadow-sm"
+                  : "border-transparent hover:border-[#E5E0F5] hover:bg-[#FBF9FF]/70",
                 unconfigured && "border-amber-200 bg-amber-50/40",
               )}
             >
@@ -133,7 +133,7 @@ export default function ChatAttachmentPanel({
                             event.preventDefault();
                             onConfigureGitHub();
                           }}
-                          className="rounded-md border border-amber-300 bg-white px-2 py-1 font-medium text-amber-900 hover:bg-amber-100"
+                          className="rounded-md border border-amber-300 bg-[#FBF9FF] px-2 py-1 font-medium text-amber-900 hover:bg-amber-100"
                         >
                           Configure GitHub
                         </button>

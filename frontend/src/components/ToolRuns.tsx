@@ -52,7 +52,7 @@ export default function ToolRuns({ executions }: { executions: ToolExecution[] }
               )}
               <ChevronDown className="h-3 w-3 opacity-50 transition group-open:rotate-180" />
             </summary>
-            <div className="mx-2 mb-2 mt-1 max-w-lg rounded-lg border border-[#E5E0F5] bg-white p-3 text-xs font-normal text-[#4b4763] shadow-lg shadow-[#28243D]/5">
+            <div className="mx-2 mb-2 mt-1 max-w-lg rounded-lg border border-[#E5E0F5] bg-[#FBF9FF] p-3 text-xs font-normal text-[#4b4763] shadow-lg shadow-[#28243D]/5">
               <p className="font-medium text-[#28243D]">{execution.summary || "Tool run"}</p>
               {execution.error && <p className="mt-1 text-rose-600">{execution.error}</p>}
               {execution.details && Object.keys(execution.details).length > 0 && (

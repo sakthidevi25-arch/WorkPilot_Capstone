@@ -15,9 +15,9 @@ interface ToastProps {
 }
 
 const styles: Record<ToastKind, string> = {
-  success: "border-teal-200 bg-white text-[#28243D]",
-  error: "border-rose-200 bg-white text-[#28243D]",
-  info: "border-brand-200 bg-white text-[#28243D]",
+  success: "border-teal-200 bg-[#FBF9FF] text-[#28243D]",
+  error: "border-rose-200 bg-[#FBF9FF] text-[#28243D]",
+  info: "border-brand-200 bg-[#FBF9FF] text-[#28243D]",
 };
 
 const iconStyles: Record<ToastKind, string> = {

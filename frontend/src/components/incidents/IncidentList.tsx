@@ -50,7 +50,7 @@ const MODE_COPY: Record<IncidentListMode, { eyebrow: string; title: string; desc
     eyebrow: "Personal queue",
     title: "My assigned incidents",
     description:
-      "Records assigned to you by name. Historical assignments are matched against your WorkPilot display name.",
+      "Records assigned to you by name. Historical assignments are matched against your TechPilot display name.",
   },
   resolved: {
     eyebrow: "Service recovery",

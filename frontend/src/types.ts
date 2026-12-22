@@ -743,3 +743,166 @@ export interface IncidentListParams {
   page?: number;
   page_size?: number;
 }
+
+export interface CodingAgentConnectionInfo {
+  token_configured: boolean;
+  repo_full_name?: string | null;
+  branch?: string | null;
+  source: "stored" | "env" | "none";
+  demo_mode: boolean;
+}
+
+export interface CodingAgentLastExport {
+  feature_branch: string;
+  commit_sha?: string | null;
+  commit_url?: string | null;
+  pr_url?: string | null;
+  exported_at: string;
+}
+
+export interface CodingAgentWorkspaceInfo {
+  id: string;
+  repo_full_name: string;
+  branch: string;
+  commit_sha: string;
+  created_at: string;
+  updated_at: string;
+  file_count: number;
+  changed_count: number;
+  last_export?: CodingAgentLastExport | null;
+}
+
+export interface CodingAgentWorkspaceListResponse {
+  items: CodingAgentWorkspaceInfo[];
+  total: number;
+}
+
+export interface CodingAgentFileInfo {
+  path: string;
+  name: string;
+  language: string;
+  size_bytes: number;
+  changed: boolean;
+}
+
+export interface CodingAgentFileListResponse {
+  workspace_id: string;
+  items: CodingAgentFileInfo[];
+  total: number;
+  changed: number;
+}
+
+export interface CodingAgentFileResponse {
+  workspace_id: string;
+  path: string;
+  name: string;
+  language: string;
+  content: string;
+  original_content: string;
+  changed: boolean;
+  encoding: string;
+  newline: string;
+  size_bytes: number;
+  line_count: number;
+}
+
+export interface CodingAgentEditProposalInfo {
+  id: string;
+  workspace_id: string;
+  path: string;
+  language: string;
+  instruction: string;
+  source: "ai" | "manual";
+  explanation: string;
+  original_content: string;
+  proposed_content: string;
+  diff: string;
+  added_lines: number;
+  removed_lines: number;
+  changed_lines: number;
+  validation_results: GitHubValidationCheck[];
+  status: "proposed" | "applied" | "rejected";
+  review_note?: string | null;
+  created_at: string;
+  applied_at?: string | null;
+}
+
+export interface CodingAgentChangeInfo {
+  path: string;
+  status: "modified" | "added" | "deleted";
+  diff: string;
+  added_lines: number;
+  removed_lines: number;
+  changed_lines: number;
+  truncated: boolean;
+}
+
+export interface CodingAgentExportPreview {
+  approval_id?: string | null;
+  workspace_id: string;
+  repo_full_name: string;
+  base_branch: string;
+  feature_branch: string;
+  create_pull_request: boolean;
+  commit_message: string;
+  changes: CodingAgentChangeInfo[];
+  message: string;
+}
+
+export interface CodingAgentExportResult {
+  approval_id?: string | null;
+  workspace_id: string;
+  repo_full_name: string;
+  base_branch: string;
+  feature_branch: string;
+  commit_sha?: string | null;
+  commit_url?: string | null;
+  pr_url?: string | null;
+  pr_number?: number | null;
+  pr_error?: string | null;
+  files: string[];
+  file_commit_shas: Record<string, string>;
+  message: string;
+}
+
+export interface CodingAgentPendingInfo {
+  id: string;
+  kind: "edit" | "export";
+  workspace_id: string;
+  status: string;
+  summary: string;
+  created_at: string;
+}
+
+export interface CodingAgentPendingListResponse {
+  items: CodingAgentPendingInfo[];
+  total: number;
+}
+
+export interface CodingAgentHistoryItem {
+  id: string;
+  user_email: string;
+  workspace_id: string;
+  operation: string;
+  status: string;
+  path: string;
+  detail: string;
+  created_at: string;
+}
+
+export interface CodingAgentHistoryResponse {
+  items: CodingAgentHistoryItem[];
+  total: number;
+}
+
+export interface CodingAgentResponse {
+  intent: string;
+  message: string;
+  approval_id?: string | null;
+  workspace?: CodingAgentWorkspaceInfo | null;
+  edit?: CodingAgentEditProposalInfo | null;
+  file?: CodingAgentFileResponse | null;
+  export_preview?: CodingAgentExportPreview | null;
+  export_result?: CodingAgentExportResult | null;
+  demo_mode: boolean;
+}

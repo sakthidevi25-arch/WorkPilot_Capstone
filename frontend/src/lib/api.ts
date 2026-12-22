@@ -6,6 +6,14 @@ import type {
   ChatAttachmentListResponse,
   ChatAttachmentOptions,
   ChatResponse,
+  CodingAgentConnectionInfo,
+  CodingAgentFileListResponse,
+  CodingAgentFileResponse,
+  CodingAgentHistoryResponse,
+  CodingAgentPendingListResponse,
+  CodingAgentResponse,
+  CodingAgentWorkspaceInfo,
+  CodingAgentWorkspaceListResponse,
   ConversionFormat,
   ConversionStatusResponse,
   ConverterCapabilities,
@@ -120,7 +128,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw error;
     throw new ApiError(
-      `Cannot reach the WorkPilot backend at ${API_BASE_URL}. Check the backend URL and network connection.`,
+      `Cannot reach the TechPilot backend at ${API_BASE_URL}. Check the backend URL and network connection.`,
       0,
       "network_error",
     );
@@ -165,7 +173,7 @@ async function requestBlob(path: string, options: RequestInit = {}): Promise<Blo
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw error;
     throw new ApiError(
-      `Cannot reach the WorkPilot backend at ${API_BASE_URL}. Check the backend URL and network connection.`,
+      `Cannot reach the TechPilot backend at ${API_BASE_URL}. Check the backend URL and network connection.`,
       0,
       "network_error",
     );
@@ -204,7 +212,7 @@ export const api = {
 
   tools: () => request<ToolListResponse>("/api/tools"),
 
-  me: () => request<UserInfo>("/api/users/me"),
+  me: (signal?: AbortSignal) => request<UserInfo>("/api/users/me", { signal }),
 
   projects: () => request<ProjectListResponse>("/api/projects"),
 
@@ -597,6 +605,102 @@ export const api = {
   sqlBackup: () => request<{ filename: string; message: string }>("/api/sql-assistant/backup", { method: "POST" }),
   sqlScripts: () => request<{ items: import("../types").SQLExplorerItem[] }>("/api/sql-assistant/scripts"),
   sqlSaveScript: (payload: { name: string; description: string; sql_text: string }) => request<{ name: string; message: string }>("/api/sql-assistant/scripts", { method: "POST", body: JSON.stringify(payload) }),
+
+  codingAgentConnection: () =>
+    request<CodingAgentConnectionInfo>("/api/coding-agent/connection"),
+
+  saveCodingAgentConnection: (payload: {
+    token?: string;
+    repo_full_name?: string;
+    branch?: string;
+  }) =>
+    request<CodingAgentConnectionInfo>("/api/coding-agent/connection", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+
+  codingAgentRepos: () =>
+    request<GitHubRepositoryListResponse>("/api/coding-agent/repos"),
+
+  codingAgentBranches: (repo: string) =>
+    request<GitHubBranchListResponse>(
+      `/api/coding-agent/repos/branches?repo=${encodeURIComponent(repo)}`,
+    ),
+
+  codingAgentImport: (payload: { repo_full_name: string; branch: string }) =>
+    request<CodingAgentResponse>("/api/coding-agent/import", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  codingAgentWorkspaces: () =>
+    request<CodingAgentWorkspaceListResponse>("/api/coding-agent/workspaces"),
+
+  codingAgentWorkspace: (workspaceId: string) =>
+    request<CodingAgentWorkspaceInfo>(
+      `/api/coding-agent/workspaces/${encodeURIComponent(workspaceId)}`,
+    ),
+
+  codingAgentFiles: (workspaceId: string, search = "") => {
+    const query = search.trim()
+      ? `?search=${encodeURIComponent(search.trim())}`
+      : "";
+    return request<CodingAgentFileListResponse>(
+      `/api/coding-agent/workspaces/${encodeURIComponent(workspaceId)}/files${query}`,
+    );
+  },
+
+  codingAgentFile: (workspaceId: string, path: string) =>
+    request<CodingAgentFileResponse>(
+      `/api/coding-agent/workspaces/${encodeURIComponent(workspaceId)}/file?path=${encodeURIComponent(path)}`,
+    ),
+
+  codingAgentProposeEdit: (
+    workspaceId: string,
+    payload: {
+      path: string;
+      instruction?: string;
+      proposed_content?: string;
+      explanation?: string;
+    },
+  ) =>
+    request<CodingAgentResponse>(
+      `/api/coding-agent/workspaces/${encodeURIComponent(workspaceId)}/edits`,
+      { method: "POST", body: JSON.stringify(payload) },
+    ),
+
+  codingAgentPreviewExport: (
+    workspaceId: string,
+    payload: { commit_message?: string; branch?: string; create_pull_request: boolean },
+  ) =>
+    request<CodingAgentResponse>(
+      `/api/coding-agent/workspaces/${encodeURIComponent(workspaceId)}/export/preview`,
+      { method: "POST", body: JSON.stringify(payload) },
+    ),
+
+  codingAgentApprove: (approvalId: string) =>
+    request<CodingAgentResponse>("/api/coding-agent/approve", {
+      method: "POST",
+      body: JSON.stringify({ approval_id: approvalId }),
+    }),
+
+  codingAgentReject: (approvalId: string, reason?: string) =>
+    request<CodingAgentResponse>("/api/coding-agent/reject", {
+      method: "POST",
+      body: JSON.stringify({ approval_id: approvalId, reason }),
+    }),
+
+  codingAgentPending: (workspaceId?: string) => {
+    const query = workspaceId
+      ? `?workspace_id=${encodeURIComponent(workspaceId)}`
+      : "";
+    return request<CodingAgentPendingListResponse>(
+      `/api/coding-agent/pending${query}`,
+    );
+  },
+
+  codingAgentHistory: () =>
+    request<CodingAgentHistoryResponse>("/api/coding-agent/history"),
 
   converterSupported: () => request<ConverterCapabilities>("/api/converter/supported"),
 

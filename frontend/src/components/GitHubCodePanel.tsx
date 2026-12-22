@@ -265,7 +265,7 @@ export default function GitHubCodePanel({
         const selected = await api.githubCodeProposal(projectId, initialProposalId);
         setSelectedFile(null);
         setProposal(selected);
-        setCommitMessage(`Update ${selected.file_path} via WorkPilot AI`);
+        setCommitMessage(`Update ${selected.file_path} via TechPilot AI`);
       }
     } catch (loadError) {
       setConnectionError(getErrorMessage(loadError));
@@ -382,7 +382,7 @@ export default function GitHubCodePanel({
             : null,
       });
       setProposal(result);
-      setCommitMessage(`Update ${selectedFile.name} via WorkPilot AI`);
+      setCommitMessage(`Update ${selectedFile.name} via TechPilot AI`);
       onNotify("success", "AI proposal ready for review. Nothing has been committed.");
       await loadRecent();
     } catch (generateError) {
@@ -503,7 +503,7 @@ export default function GitHubCodePanel({
         role="dialog"
         aria-modal="true"
         aria-label="GitHub code workspace"
-        className="relative z-10 flex h-[94vh] w-full max-w-[1440px] flex-col overflow-hidden rounded-2xl border border-[#E5E0F5] bg-white shadow-[0_40px_90px_-40px_rgba(40,36,61,0.4)]"
+        className="relative z-10 flex h-[94vh] w-full max-w-[1440px] flex-col overflow-hidden rounded-2xl border border-[#E5E0F5] bg-[#FBF9FF] shadow-[0_40px_90px_-40px_rgba(40,36,61,0.4)]"
       >
         <header className="flex h-16 shrink-0 items-center gap-3 border-b border-[#E5E0F5] px-4 sm:px-5">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E5E0F5] bg-[#F0EDFF] text-brand-600">
@@ -575,7 +575,7 @@ export default function GitHubCodePanel({
         ) : !connection?.connected ? (
           <div className="flex-1 overflow-y-auto bg-[#FBFAFF] p-4 sm:p-6">
             <div className="mx-auto grid max-w-4xl gap-4 lg:grid-cols-[1fr_1.05fr]">
-              <section className="rounded-2xl border border-[#E5E0F5] bg-white p-5">
+              <section className="rounded-2xl border border-[#E5E0F5] bg-[#FBF9FF] p-5">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-amber-600">
                   <Github className="h-5 w-5" />
                 </div>
@@ -583,7 +583,7 @@ export default function GitHubCodePanel({
                   GitHub is not configured for this project
                 </h3>
                 <p className="mt-1.5 text-xs leading-5 text-[#77738D]">
-                  WorkPilot needs an administrator to connect an authorized GitHub repository
+                  TechPilot needs an administrator to connect an authorized GitHub repository
                   before it can browse, modify or commit source files.
                 </p>
                 <ol className="mt-4 space-y-3 text-xs leading-5 text-[#4b4763]">
@@ -603,7 +603,7 @@ export default function GitHubCodePanel({
                     </span>
                     <span>
                       Enter the repository as <code className="rounded bg-[#F0EDFF] px-1">owner/name</code>{" "}
-                      and choose the base branch. WorkPilot never commits directly to that branch.
+                      and choose the base branch. TechPilot never commits directly to that branch.
                     </span>
                   </li>
                   <li className="flex gap-2">
@@ -612,7 +612,7 @@ export default function GitHubCodePanel({
                     </span>
                     <span>
                       Save the encrypted token. Every code change requires an explicit review and
-                      approval before WorkPilot creates a feature branch.
+                      approval before TechPilot creates a feature branch.
                     </span>
                   </li>
                 </ol>
@@ -651,7 +651,7 @@ export default function GitHubCodePanel({
                   onNotify={onNotify}
                 />
               ) : (
-                <section className="flex flex-col justify-center rounded-2xl border border-[#E5E0F5] bg-white p-5">
+                <section className="flex flex-col justify-center rounded-2xl border border-[#E5E0F5] bg-[#FBF9FF] p-5">
                   <ShieldCheck className="h-6 w-6 text-brand-500" />
                   <h3 className="mt-3 text-sm font-semibold text-[#28243D]">
                     Administrator approval required
@@ -722,7 +722,7 @@ export default function GitHubCodePanel({
                     <button
                       type="button"
                       onClick={() => void clearSearch()}
-                      className="absolute right-1.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-[#77738D] hover:bg-white hover:text-[#28243D]"
+                      className="absolute right-1.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-[#77738D] hover:bg-[#FBF9FF] hover:text-[#28243D]"
                       aria-label="Clear file search"
                     >
                       <X className="h-3 w-3" />
@@ -750,7 +750,7 @@ export default function GitHubCodePanel({
                     <button
                       type="button"
                       onClick={() => void goBack()}
-                      className="rounded p-0.5 hover:bg-white hover:text-[#28243D]"
+                      className="rounded p-0.5 hover:bg-[#FBF9FF] hover:text-[#28243D]"
                       aria-label="Go to parent folder"
                     >
                       <ArrowLeft className="h-3 w-3" />
@@ -790,8 +790,8 @@ export default function GitHubCodePanel({
                         className={cn(
                           "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[11px] transition",
                           selectedFile?.path === entry.path
-                            ? "bg-white font-semibold text-brand-700 shadow-sm"
-                            : "text-[#4b4763] hover:bg-white hover:text-[#28243D]",
+                            ? "bg-[#FBF9FF] font-semibold text-brand-700 shadow-sm"
+                            : "text-[#4b4763] hover:bg-[#FBF9FF] hover:text-[#28243D]",
                         )}
                         title={entry.path}
                       >
@@ -836,8 +836,8 @@ export default function GitHubCodePanel({
                         type="button"
                         onClick={() => setProposal(item)}
                         className={cn(
-                          "w-full rounded-lg px-2 py-1.5 text-left transition hover:bg-white",
-                          proposal?.id === item.id && "bg-white shadow-sm",
+                          "w-full rounded-lg px-2 py-1.5 text-left transition hover:bg-[#FBF9FF]",
+                          proposal?.id === item.id && "bg-[#FBF9FF] shadow-sm",
                         )}
                       >
                         <span className="flex items-center gap-1 text-[10px] font-medium text-[#4b4763]">
@@ -865,7 +865,7 @@ export default function GitHubCodePanel({
               </div>
             </aside>
 
-            <main className="min-w-0 flex-1 overflow-y-auto bg-white">
+            <main className="min-w-0 flex-1 overflow-y-auto bg-[#FBF9FF]">
               <div className="mx-auto max-w-5xl px-4 py-4 sm:px-6">
                 {fileLoading ? (
                   <div className="flex items-center justify-center gap-2 py-16 text-xs text-[#77738D]">
@@ -885,14 +885,14 @@ export default function GitHubCodePanel({
                       Select a source file
                     </h3>
                     <p className="mt-1 max-w-md text-xs leading-5 text-[#77738D]">
-                      Browse branches and folders on the left, or search by filename. WorkPilot
+                      Browse branches and folders on the left, or search by filename. TechPilot
                       fetches the latest file content directly from GitHub before generating a
                       change.
                     </p>
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    <section className="rounded-2xl border border-[#E5E0F5] bg-white p-4 shadow-[0_18px_40px_-32px_rgba(40,36,61,0.2)]">
+                    <section className="rounded-2xl border border-[#E5E0F5] bg-[#FBF9FF] p-4 shadow-[0_18px_40px_-32px_rgba(40,36,61,0.2)]">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="min-w-0">
                           <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#77738D]">
@@ -925,7 +925,7 @@ export default function GitHubCodePanel({
                     </section>
 
                     {selectedFile && (
-                      <section className="rounded-2xl border border-[#E5E0F5] bg-white p-4">
+                      <section className="rounded-2xl border border-[#E5E0F5] bg-[#FBF9FF] p-4">
                         <label
                           htmlFor="github-code-instruction"
                           className="flex items-center gap-1.5 text-[11px] font-semibold text-[#28243D]"
@@ -976,7 +976,7 @@ export default function GitHubCodePanel({
                     )}
 
                     {proposal && (
-                      <section className="overflow-hidden rounded-2xl border border-[#E5E0F5] bg-white">
+                      <section className="overflow-hidden rounded-2xl border border-[#E5E0F5] bg-[#FBF9FF]">
                         <div className="border-b border-[#E5E0F5] px-4 py-3">
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div>
@@ -1122,7 +1122,7 @@ export default function GitHubCodePanel({
                                       {item.detail}
                                     </p>
                                     {item.command && (
-                                      <code className="mt-1 inline-block rounded bg-white/80 px-1 py-0.5 text-[9px] text-[#4b4763]">
+                                      <code className="mt-1 inline-block rounded bg-[#FBF9FF]/80 px-1 py-0.5 text-[9px] text-[#4b4763]">
                                         {item.command}
                                       </code>
                                     )}

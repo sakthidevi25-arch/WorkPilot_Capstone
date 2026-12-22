@@ -341,13 +341,13 @@ export default function FileConverterScreen({ onNotify, onBackToChat }: FileConv
             <button
               type="button"
               onClick={onBackToChat}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E0F5] bg-white px-3 py-2 text-[11px] font-semibold text-[#4b4763] shadow-sm transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E0F5] bg-[#FBF9FF] px-3 py-2 text-[11px] font-semibold text-[#4b4763] shadow-sm transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               Back to chat
             </button>
           )}
-          <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#E5E0F5] bg-white px-3 py-1 text-[11px] font-medium text-[#77738D] shadow-sm">
+          <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#E5E0F5] bg-[#FBF9FF] px-3 py-1 text-[11px] font-medium text-[#77738D] shadow-sm">
             <ShieldCheck className="h-3.5 w-3.5 text-teal-500" />
             Local processing · no AI rewriting
           </span>
@@ -394,7 +394,7 @@ export default function FileConverterScreen({ onNotify, onBackToChat }: FileConv
                     : "border-[#E5E0F5] bg-[#F8F7FF] hover:border-brand-200",
                 )}
               >
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-brand-500 shadow-sm">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FBF9FF] text-brand-500 shadow-sm">
                   <UploadCloud className="h-6 w-6" />
                 </div>
                 <p className="mt-3 text-sm font-medium text-[#28243D]">
@@ -422,7 +422,7 @@ export default function FileConverterScreen({ onNotify, onBackToChat }: FileConv
               </div>
 
               {file && (
-                <div className="mt-4 flex items-start gap-3 rounded-xl border border-[#E5E0F5] bg-white p-3">
+                <div className="mt-4 flex items-start gap-3 rounded-xl border border-[#E5E0F5] bg-[#FBF9FF] p-3">
                   <div
                     className={cn(
                       "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
@@ -500,7 +500,7 @@ export default function FileConverterScreen({ onNotify, onBackToChat }: FileConv
                     value={sourceFormat ?? ""}
                     onChange={(event) => handleSourceChange(event.target.value)}
                     disabled={!file}
-                    className="w-full rounded-xl border border-[#E5E0F5] bg-white px-3 py-2 text-xs text-[#28243D] outline-none transition focus:border-brand-400 focus:ring-2 focus:ring-brand-500/10 disabled:cursor-not-allowed disabled:bg-[#F8F7FF] disabled:text-[#9b97b5]"
+                    className="w-full rounded-xl border border-[#E5E0F5] bg-[#FBF9FF] px-3 py-2 text-xs text-[#28243D] outline-none transition focus:border-brand-400 focus:ring-2 focus:ring-brand-500/10 disabled:cursor-not-allowed disabled:bg-[#F8F7FF] disabled:text-[#9b97b5]"
                   >
                     <option value="">Select a file first</option>
                     {capabilities.formats.map((item) => (
@@ -529,7 +529,7 @@ export default function FileConverterScreen({ onNotify, onBackToChat }: FileConv
                       setError(null);
                     }}
                     disabled={!sourceFormat}
-                    className="w-full rounded-xl border border-[#E5E0F5] bg-white px-3 py-2 text-xs text-[#28243D] outline-none transition focus:border-brand-400 focus:ring-2 focus:ring-brand-500/10 disabled:cursor-not-allowed disabled:bg-[#F8F7FF] disabled:text-[#9b97b5]"
+                    className="w-full rounded-xl border border-[#E5E0F5] bg-[#FBF9FF] px-3 py-2 text-xs text-[#28243D] outline-none transition focus:border-brand-400 focus:ring-2 focus:ring-brand-500/10 disabled:cursor-not-allowed disabled:bg-[#F8F7FF] disabled:text-[#9b97b5]"
                   >
                     <option value="">Select a target</option>
                     {capabilities.formats.map((item) => {
@@ -565,7 +565,7 @@ export default function FileConverterScreen({ onNotify, onBackToChat }: FileConv
                     {activeOptions.map((option) => (
                       <label
                         key={option.key}
-                        className="flex cursor-pointer items-start gap-2 rounded-xl border border-[#E5E0F5] bg-white px-3 py-2 transition hover:border-brand-200"
+                        className="flex cursor-pointer items-start gap-2 rounded-xl border border-[#E5E0F5] bg-[#FBF9FF] px-3 py-2 transition hover:border-brand-200"
                       >
                         <input
                           type="checkbox"
@@ -608,7 +608,7 @@ export default function FileConverterScreen({ onNotify, onBackToChat }: FileConv
                   onChange={(event) => setInstructions(event.target.value.slice(0, 500))}
                   rows={3}
                   placeholder="e.g. Quarterly revenue review — used as the title or subtitle in generated slides and documents."
-                  className="w-full resize-none rounded-xl border border-[#E5E0F5] bg-white px-3 py-2 text-xs leading-5 text-[#28243D] outline-none transition placeholder:text-[#9b97b5] focus:border-brand-400 focus:ring-2 focus:ring-brand-500/10"
+                  className="w-full resize-none rounded-xl border border-[#E5E0F5] bg-[#FBF9FF] px-3 py-2 text-xs leading-5 text-[#28243D] outline-none transition placeholder:text-[#9b97b5] focus:border-brand-400 focus:ring-2 focus:ring-brand-500/10"
                 />
                 <p className="mt-1 text-[10.5px] text-[#9b97b5]">
                   Instructions only set a title or subtitle. Conversion content is never rewritten by
@@ -682,7 +682,7 @@ export default function FileConverterScreen({ onNotify, onBackToChat }: FileConv
               </div>
               <div className="space-y-3 p-4">
                 <div className="flex items-start gap-3 rounded-xl border border-[#E5E0F5] bg-[#F8F7FF] p-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-brand-500 shadow-sm">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FBF9FF] text-brand-500 shadow-sm">
                     {(() => {
                       const Icon = FORMAT_ICONS[result.target_format];
                       return <Icon className="h-5 w-5" />;
@@ -791,7 +791,7 @@ export default function FileConverterScreen({ onNotify, onBackToChat }: FileConv
                     key={`${conversion.source}-${conversion.target}`}
                     className={cn(
                       "flex items-start gap-2 px-4 py-2.5 text-[11px]",
-                      selected ? "bg-brand-50/60" : "bg-white",
+                      selected ? "bg-brand-50/60" : "bg-[#FBF9FF]",
                     )}
                   >
                     <ArrowRight

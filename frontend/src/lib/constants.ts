@@ -75,7 +75,7 @@ export const TASK_MODES: TaskModeOption[] = [
     shortLabel: "Reports",
     description: "Turns evidence into a structured engineering report.",
     icon: ClipboardList,
-    accent: "bg-violet-100 text-violet-600",
+    accent: "bg-blue-100 text-blue-600",
   },
   {
     id: "converter",
@@ -92,7 +92,7 @@ export const MODE_MAP = Object.fromEntries(
 ) as Record<TaskMode, TaskModeOption>;
 
 export const WORKSPACES = [
-  "WorkPilot Capstone",
+  "TechPilot Capstone",
   "Platform Sandbox",
   "Personal Scratchpad",
 ];
@@ -157,7 +157,7 @@ export const WELCOME_CARDS: WelcomeCard[] = [
     prompt:
       "Summarize this engineering issue as a report with evidence, recommendations, risks and next steps: intermittent checkout failures caused by a downstream inventory timeout.",
     icon: ClipboardList,
-    gradient: "bg-violet-100 text-violet-600",
+    gradient: "bg-blue-100 text-blue-600",
   },
   {
     title: "File Converter",
@@ -281,7 +281,7 @@ export const ATTACHMENT_DESTINATIONS = [
     id: "project" as const,
     label: "Add to Project Knowledge Base",
     description:
-      "Stores the original in WorkPilot storage, registers it in Project Documents and indexes it in ChromaDB for all authorized agents.",
+      "Stores the original in TechPilot storage, registers it in Project Documents and indexes it in ChromaDB for all authorized agents.",
   },
   {
     id: "github" as const,

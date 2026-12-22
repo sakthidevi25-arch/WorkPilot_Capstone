@@ -50,7 +50,7 @@ export default function Modal({
         aria-modal="true"
         aria-label={title}
         className={cn(
-          "relative z-10 w-full animate-fade-up overflow-hidden rounded-[10px] border border-slate-200 bg-white shadow-[0_18px_45px_rgba(16,24,40,0.12)]",
+          "relative z-10 w-full animate-fade-up overflow-hidden rounded-[10px] border border-slate-200 bg-[#FBF9FF] shadow-[0_18px_45px_rgba(16,24,40,0.12)]",
           widthClass,
         )}
       >
@@ -65,7 +65,7 @@ export default function Modal({
         </div>
         <div className="max-h-[70vh] overflow-y-auto px-5 py-4">{children}</div>
         {footer && (
-          <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">
+          <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-[#F3F0FF] px-5 py-3">
             {footer}
           </div>
         )}

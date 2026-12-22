@@ -11,17 +11,26 @@ import type {
   ToolInfo,
   UserInfo,
 } from "./types";
-import { api, getErrorMessage } from "./lib/api";
+import { api, getErrorMessage, setActiveUserEmail } from "./lib/api";
 import {
   CODE_FILE_EXTENSIONS,
   DOCUMENT_FILE_EXTENSIONS,
   LOADING_LABELS,
   TASK_MODES,
   WORKSPACES,
-  type WelcomeCard,
 } from "./lib/constants";
 import { docxFilename, downloadBlob } from "./lib/utils";
-import { loadSidebarCollapsed, loadWorkspace, saveSidebarCollapsed, saveWorkspace } from "./lib/storage";
+import {
+  clearSession,
+  loadSession,
+  loadSidebarCollapsed,
+  loadWorkspace,
+  saveSession,
+  saveSidebarCollapsed,
+  saveWorkspace,
+  type StoredSession,
+} from "./lib/storage";
+import LoginPage from "./components/LoginPage";
 import Sidebar from "./components/Sidebar";
 import ChatHeader from "./components/ChatHeader";
 import WelcomeScreen from "./components/WelcomeScreen";
@@ -32,6 +41,7 @@ import GitHubCodePanel from "./components/GitHubCodePanel";
 import FileConverterScreen from "./components/FileConverterScreen";
 import IncidentManagement from "./components/incidents/IncidentManagement";
 import SQLAssistantWorkspace from "./components/sql-assistant/SQLAssistantWorkspace";
+import CodingAgentWorkspace from "./components/coding-agent/CodingAgentWorkspace";
 import SettingsModal from "./components/SettingsModal";
 import Modal from "./components/Modal";
 import Toast, { type ToastKind, type ToastState } from "./components/Toast";
@@ -53,10 +63,25 @@ function isTaskMode(value: string): value is TaskMode {
   return TASK_MODES.some((mode) => mode.id === value);
 }
 
+function localUserFor(email: string, displayName?: string): UserInfo {
+  const normalizedEmail = email.trim().toLowerCase();
+  const fallbackName = normalizedEmail.split("@")[0] || "techpilot user";
+  const formattedName = fallbackName
+    .replace(/[._-]+/g, " ")
+    .replace(/\b\w/g, (character) => character.toUpperCase());
+  return {
+    id: `local:${normalizedEmail}`,
+    email: normalizedEmail,
+    display_name: displayName?.trim() || formattedName,
+    role: "member",
+  };
+}
+
 export default function App() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthError, setHealthError] = useState<string | null>(null);
   const [tools, setTools] = useState<ToolInfo[]>([]);
+  const [session, setSession] = useState<StoredSession | null>(() => loadSession());
   const [currentUser, setCurrentUser] = useState<UserInfo | null>(null);
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [conversationsLoading, setConversationsLoading] = useState(true);
@@ -90,6 +115,7 @@ export default function App() {
   const [docCount, setDocCount] = useState<number | null>(null);
   const [incidentMode, setIncidentMode] = useState(false);
   const [sqlMode, setSqlMode] = useState(false);
+  const [codingMode, setCodingMode] = useState(false);
   const [demoBannerDismissed, setDemoBannerDismissed] = useState(false);
 
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -118,19 +144,35 @@ export default function App() {
 
   useEffect(() => {
     void refreshHealth();
-    const timer = window.setInterval(() => void refreshHealth(), 60_000);
-    return () => window.clearInterval(timer);
-  }, [refreshHealth]);
+    const timer = window.setInterval(() => void refreshHealth(), healthError ? 10_000 : 60_000);
+    const onReconnect = () => void refreshHealth();
+    window.addEventListener("focus", onReconnect);
+    window.addEventListener("online", onReconnect);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onReconnect);
+      window.removeEventListener("online", onReconnect);
+    };
+  }, [refreshHealth, healthError]);
 
   useEffect(() => {
+    if (!session) return;
     let cancelled = false;
+    if (session.backendIdentity) {
+      setActiveUserEmail(session.email);
+    } else {
+      setActiveUserEmail(null);
+    }
     api
       .me()
       .then((response) => {
-        if (!cancelled) setCurrentUser(response);
+        if (cancelled) return;
+        setCurrentUser(
+          session.backendIdentity ? response : localUserFor(session.email, session.displayName),
+        );
       })
       .catch(() => {
-        if (!cancelled) setCurrentUser(null);
+        if (!cancelled) setCurrentUser(localUserFor(session.email, session.displayName));
       });
     api
       .tools()
@@ -151,7 +193,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [session]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedSearch(search), 250);
@@ -159,6 +201,7 @@ export default function App() {
   }, [search]);
 
   useEffect(() => {
+    if (!session) return;
     let cancelled = false;
     setConversationsLoading(true);
     setConversationsError(null);
@@ -176,9 +219,10 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [debouncedSearch, workspace, conversationsVersion]);
+  }, [debouncedSearch, workspace, conversationsVersion, session]);
 
   useEffect(() => {
+    if (!session) return;
     let cancelled = false;
     api
       .chatAttachmentOptions({ workspace, conversationId: selectedId })
@@ -191,7 +235,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [workspace, selectedId, conversationsVersion]);
+  }, [workspace, selectedId, conversationsVersion, session]);
 
   useEffect(() => {
     if (!toast) return;
@@ -223,6 +267,24 @@ export default function App() {
       notify("info", "Stop the current response before starting a new chat.");
       return;
     }
+    setIncidentMode(false);
+    setSqlMode(false);
+    setCodingMode(false);
+    resetConversationState();
+    setSearch("");
+    setMobileSidebarOpen(false);
+  };
+
+  const handleHome = () => {
+    if (sending) {
+      notify("info", "Stop the current response before returning home.");
+      return;
+    }
+    setIncidentMode(false);
+    setSqlMode(false);
+    setCodingMode(false);
+    setKnowledgeOpen(false);
+    setGithubCodeOpen(false);
     resetConversationState();
     setSearch("");
     setMobileSidebarOpen(false);
@@ -381,18 +443,6 @@ export default function App() {
 
   const handleFollowup = (prompt: string) => {
     setInput(prompt);
-    bumpFocus();
-  };
-
-  const handleWelcomeCard = (card: WelcomeCard) => {
-    setMode(card.mode);
-    if (card.mode === "converter") {
-      setInput("");
-      setError(null);
-      setMobileSidebarOpen(false);
-      return;
-    }
-    setInput(card.prompt);
     bumpFocus();
   };
 
@@ -571,6 +621,79 @@ export default function App() {
     }
   };
 
+  const handleSignIn = async (email: string, password: string) => {
+    void password;
+    const normalized = email.trim().toLowerCase();
+    let user: UserInfo;
+    let backendIdentity = false;
+    setActiveUserEmail(normalized);
+    try {
+      user = await api.me(AbortSignal.timeout(4_000));
+      backendIdentity = true;
+    } catch {
+      setActiveUserEmail(null);
+      user = localUserFor(normalized);
+    }
+    const nextSession: StoredSession = {
+      email: user.email,
+      displayName: user.display_name,
+      role: user.role,
+      backendIdentity,
+    };
+    saveSession(nextSession);
+    setSession(nextSession);
+    setCurrentUser(user);
+    setConversationsVersion((version) => version + 1);
+  };
+
+  const handleCreateAccount = async (name: string, email: string, password: string) => {
+    void password;
+    const normalized = email.trim().toLowerCase();
+    setActiveUserEmail(null);
+    const user = localUserFor(normalized, name);
+    const nextSession: StoredSession = {
+      email: user.email,
+      displayName: user.display_name,
+      role: user.role,
+      backendIdentity: false,
+    };
+    saveSession(nextSession);
+    setSession(nextSession);
+    setCurrentUser(user);
+    setConversationsVersion((version) => version + 1);
+  };
+
+  const handleForgotPassword = async (email: string) => {
+    void email;
+    await Promise.resolve();
+  };
+
+  const handleSignOut = () => {
+    setActiveUserEmail(null);
+    clearSession();
+    setSession(null);
+    setCurrentUser(null);
+    setIncidentMode(false);
+    setSqlMode(false);
+    setCodingMode(false);
+    setKnowledgeOpen(false);
+    setGithubCodeOpen(false);
+    setSettingsOpen(false);
+    setMobileSidebarOpen(false);
+    resetConversationState();
+    setConversationsVersion((version) => version + 1);
+  };
+
+  if (!session) {
+    return (
+      <LoginPage
+        onSignIn={handleSignIn}
+        onCreateAccount={handleCreateAccount}
+        onForgotPassword={handleForgotPassword}
+      />
+    );
+  }
+
   const selectedConversation =
     conversations.find((conversation) => conversation.id === selectedId) ?? null;
   const canGenerateReport =
@@ -580,7 +703,7 @@ export default function App() {
   const loadingLabel = LOADING_LABELS[mode];
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-slate-50 text-slate-900">
+    <div className="flex h-screen w-full overflow-hidden bg-[#F6F3FF] text-slate-900">
       <Sidebar
         conversations={conversations}
         conversationsLoading={conversationsLoading}
@@ -605,15 +728,26 @@ export default function App() {
          incidentOpen={incidentMode}
         onOpenIncidents={() => {
           setIncidentMode(true);
+          setSqlMode(false);
+          setCodingMode(false);
           setMobileSidebarOpen(false);
          }}
          sqlOpen={sqlMode}
-         onOpenSql={() => {
-           setSqlMode(true);
-           setIncidentMode(false);
-           setMobileSidebarOpen(false);
-         }}
+        onOpenSql={() => {
+          setSqlMode(true);
+          setIncidentMode(false);
+          setCodingMode(false);
+          setMobileSidebarOpen(false);
+        }}
+        codingOpen={codingMode}
+        onOpenCoding={() => {
+          setCodingMode(true);
+          setSqlMode(false);
+          setIncidentMode(false);
+          setMobileSidebarOpen(false);
+        }}
         demoMode={health?.demo_mode ?? true}
+        user={currentUser}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -625,6 +759,8 @@ export default function App() {
           />
         ) : sqlMode ? (
           <SQLAssistantWorkspace onExit={() => setSqlMode(false)} onNotify={notify} />
+        ) : codingMode ? (
+          <CodingAgentWorkspace onExit={() => setCodingMode(false)} onNotify={notify} />
         ) : (
           <>
         <ChatHeader
@@ -640,6 +776,8 @@ export default function App() {
             setGithubCodeOpen(true);
           }}
           onOpenSettings={() => setSettingsOpen(true)}
+          onHome={handleHome}
+          onSignOut={handleSignOut}
           onGenerateReport={() => void handleGenerateReport()}
           reportLoading={reportLoading}
           canGenerateReport={canGenerateReport}
@@ -687,7 +825,7 @@ export default function App() {
           </div>
         )}
 
-          <main className="min-h-0 flex-1 overflow-y-auto bg-white">
+          <main className="min-h-0 flex-1 overflow-y-auto bg-[#FAF8FF]">
           {mode === "converter" ? (
             <FileConverterScreen
               onNotify={notify}
@@ -702,7 +840,7 @@ export default function App() {
               <p className="text-xs">Loading conversation…</p>
             </div>
           ) : messages.length === 0 ? (
-            <WelcomeScreen onSelectCard={handleWelcomeCard} />
+            <WelcomeScreen userName={currentUser?.display_name} />
           ) : (
             <MessageList
               messages={messages}
@@ -718,7 +856,7 @@ export default function App() {
         </main>
 
         {error && (
-          <div className="mx-auto flex w-full max-w-4xl items-start gap-2 bg-white px-4 pt-2 sm:px-6">
+          <div className="mx-auto flex w-full max-w-4xl items-start gap-2 bg-[#FAF8FF] px-4 pt-2 sm:px-6">
             <div className="flex flex-1 items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span className="min-w-0 flex-1">{error}</span>

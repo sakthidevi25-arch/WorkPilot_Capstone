@@ -17,6 +17,7 @@ venv/
 # Data / vector store
 backend/data/
 data/
+backend/database/
 *.db
 *.sqlite3
 

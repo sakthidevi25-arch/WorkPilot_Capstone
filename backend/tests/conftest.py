@@ -21,6 +21,7 @@ os.environ["CHROMA_DIR"] = str(TEST_DIR / "chroma")
 os.environ["CONVERTER_DIR"] = str(TEST_DIR / "conversions")
 os.environ["CONVERTER_RETENTION_HOURS"] = "24"
 os.environ["SQL_ASSISTANT_DIR"] = str(TEST_DIR / "sql_assistant")
+os.environ["CODING_AGENT_DIR"] = str(TEST_DIR / "coding_agent")
 os.environ["LOG_LEVEL"] = "WARNING"
 os.environ["APP_ENV"] = "test"
 

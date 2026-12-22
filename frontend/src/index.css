@@ -4,9 +4,9 @@
 
 :root {
   color-scheme: light;
-  --ui-canvas: #f5f7fa;
-  --ui-surface: #ffffff;
-  --ui-surface-subtle: #f8fafc;
+  --ui-canvas: #f6f3ff;
+  --ui-surface: #fbf9ff;
+  --ui-surface-subtle: #f3f0ff;
   --ui-ink: #172033;
   --ui-muted: #667085;
   --ui-faint: #98a2b3;
@@ -56,18 +56,18 @@ body {
 
 @layer components {
   .glass-panel {
-    @apply border bg-white/95 shadow-[0_8px_24px_rgba(16,24,40,0.06)];
+    @apply border bg-[#FBF9FF]/95 shadow-[0_8px_24px_rgba(16,24,40,0.06)];
     border-color: var(--ui-line);
   }
 
   .surface-card {
-    @apply rounded-[10px] border bg-white;
+    @apply rounded-[10px] border bg-[#FBF9FF];
     border-color: var(--ui-line);
     box-shadow: var(--ui-shadow);
   }
 
   .icon-button {
-    @apply inline-flex h-9 w-9 items-center justify-center rounded-[10px] border bg-white text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex h-9 w-9 items-center justify-center rounded-[10px] border bg-[#FBF9FF] text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 disabled:cursor-not-allowed disabled:opacity-40;
     border-color: var(--ui-line);
   }
 
@@ -76,12 +76,12 @@ body {
   }
 
   .ghost-button {
-    @apply inline-flex items-center justify-center gap-2 rounded-[10px] border bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 active:translate-y-px focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex items-center justify-center gap-2 rounded-[10px] border bg-[#FBF9FF] px-3 py-2 text-sm font-medium text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 active:translate-y-px focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 disabled:cursor-not-allowed disabled:opacity-40;
     border-color: var(--ui-line);
   }
 
   .field {
-    @apply w-full rounded-[10px] border bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15;
+    @apply w-full rounded-[10px] border bg-[#FBF9FF] px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15;
     border-color: var(--ui-line);
   }
 }

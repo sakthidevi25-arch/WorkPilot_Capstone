@@ -250,7 +250,7 @@ export default function GitHubIntegrationSettings({
 
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl border border-[#E5E0F5] bg-white p-4">
+      <section className="rounded-2xl border border-[#E5E0F5] bg-[#FBF9FF] p-4">
         <div className="flex items-start gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-brand-200 bg-brand-50 text-brand-600">
             <Github className="h-4 w-4" />
@@ -300,7 +300,7 @@ export default function GitHubIntegrationSettings({
       </section>
 
       {configLoading ? (
-        <div className="flex items-center justify-center gap-2 rounded-2xl border border-[#E5E0F5] bg-white px-4 py-10 text-[11px] text-[#77738D]">
+        <div className="flex items-center justify-center gap-2 rounded-2xl border border-[#E5E0F5] bg-[#FBF9FF] px-4 py-10 text-[11px] text-[#77738D]">
           <Loader2 className="h-4 w-4 animate-spin text-brand-500" />
           Loading GitHub configuration...
         </div>
@@ -363,7 +363,7 @@ export default function GitHubIntegrationSettings({
             </section>
           )}
 
-          <section className="rounded-2xl border border-[#E5E0F5] bg-white p-4">
+          <section className="rounded-2xl border border-[#E5E0F5] bg-[#FBF9FF] p-4">
             <h4 className="text-xs font-semibold text-[#28243D]">
               {config?.token_configured ? "Update connection" : "Connect repository"}
             </h4>

@@ -23,7 +23,7 @@ function CodeBlock({ children }: { children?: ReactNode }) {
       <button
         type="button"
         onClick={handleCopy}
-        className="absolute right-2.5 top-2.5 z-10 inline-flex items-center gap-1.5 rounded-lg border border-[#E5E0F5] bg-white/95 px-2 py-1 text-[11px] font-medium text-[#4b4763] opacity-0 shadow-sm transition hover:bg-[#F6F4FC] group-hover:opacity-100 focus:opacity-100"
+        className="absolute right-2.5 top-2.5 z-10 inline-flex items-center gap-1.5 rounded-lg border border-[#E5E0F5] bg-[#FBF9FF]/95 px-2 py-1 text-[11px] font-medium text-[#4b4763] opacity-0 shadow-sm transition hover:bg-[#F6F4FC] group-hover:opacity-100 focus:opacity-100"
         aria-label="Copy code"
       >
         {copied ? <Check className="h-3 w-3 text-teal-600" /> : <Copy className="h-3 w-3" />}

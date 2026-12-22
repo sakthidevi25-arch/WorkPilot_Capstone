@@ -156,9 +156,9 @@ export default function ChatComposer({
   const isLong = value.length > 20_000;
 
   return (
-    <div className="shrink-0 border-t border-slate-200 bg-white px-3 pb-3 pt-2.5 sm:px-5 sm:pb-4">
+    <div className="shrink-0 border-t border-[#E5E0F5] bg-[#FAF8FF] px-3 pb-3 pt-2.5 sm:px-5 sm:pb-4">
       <div className="mx-auto w-full max-w-4xl">
-        <div className="rounded-[10px] border border-slate-200 bg-white p-2 shadow-sm transition focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-500/10">
+        <div className="rounded-[10px] border border-[#E5E0F5] bg-[#FBF9FF] p-2 shadow-sm transition focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-500/10">
           <div className="flex items-center justify-between gap-2 px-1 pb-1">
             <label className="sr-only" htmlFor="composer-mode">
               Task mode
@@ -167,7 +167,7 @@ export default function ChatComposer({
               id="composer-mode"
               value={mode}
               onChange={(event) => onModeChange(event.target.value as TaskMode)}
-              className="max-w-[190px] cursor-pointer appearance-none rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-600 outline-none transition hover:bg-blue-50 focus:border-blue-400"
+              className="max-w-[190px] cursor-pointer appearance-none rounded-lg border border-slate-200 bg-[#F3F0FF] px-2 py-1 text-[11px] font-medium text-slate-600 outline-none transition hover:bg-blue-50 focus:border-blue-400"
             >
               {TASK_MODES.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -280,7 +280,7 @@ export default function ChatComposer({
                         <button
                           type="button"
                           onClick={() => onRemoveAttachment(attachment.id)}
-                          className="rounded-md p-0.5 text-[#9b97b5] transition hover:bg-white hover:text-[#28243D]"
+                          className="rounded-md p-0.5 text-[#9b97b5] transition hover:bg-[#FBF9FF] hover:text-[#28243D]"
                           aria-label={`Remove ${attachment.filename}`}
                         >
                           <X className="h-3 w-3" />
@@ -353,7 +353,7 @@ export default function ChatComposer({
         </div>
 
         <p className="mt-1.5 px-1 text-center text-[10px] text-[#9b97b5]">
-          WorkPilot can make mistakes. Verify critical findings and generated code before shipping.
+          TechPilot can make mistakes. Verify critical findings and generated code before shipping.
         </p>
       </div>
     </div>

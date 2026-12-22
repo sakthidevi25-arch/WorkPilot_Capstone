@@ -63,13 +63,13 @@ const EMPTY_FORM: FormState = {
 
 function formFromAnalysis(analysis: IncidentAnalysis | null, user: UserInfo | null): FormState {
   if (!analysis) {
-    return { ...EMPTY_FORM, caller: user?.display_name ?? "WorkPilot User" };
+    return { ...EMPTY_FORM, caller: user?.display_name ?? "TechPilot User" };
   }
   return {
     ...EMPTY_FORM,
     short_description: analysis.short_description,
     description: analysis.description,
-    caller: user?.display_name ?? "WorkPilot User",
+    caller: user?.display_name ?? "TechPilot User",
     category: analysis.category,
     subcategory: analysis.subcategory ?? "",
     severity: analysis.severity,
@@ -84,7 +84,7 @@ function formFromAnalysis(analysis: IncidentAnalysis | null, user: UserInfo | nu
 function payloadForPreview(form: FormState): IncidentCreatePayload {
   return {
     ...form,
-    caller: form.caller.trim() || "WorkPilot User",
+    caller: form.caller.trim() || "TechPilot User",
     short_description: form.short_description.trim(),
     description: form.description.trim(),
     assigned_to: form.assigned_to?.trim() || null,

@@ -29,7 +29,7 @@ export default function IncidentAIAssistant({
 }: IncidentAIAssistantProps) {
   const [shortDescription, setShortDescription] = useState("");
   const [description, setDescription] = useState("");
-  const [caller, setCaller] = useState(user?.display_name ?? "WorkPilot User");
+  const [caller, setCaller] = useState(user?.display_name ?? "TechPilot User");
   const [category, setCategory] = useState("");
   const [cmdbCi, setCmdbCi] = useState("");
   const [loading, setLoading] = useState(false);
@@ -69,7 +69,7 @@ export default function IncidentAIAssistant({
           <p className="incident-eyebrow">Historical context + AI</p>
           <h2>AI incident assistant</h2>
           <p>
-            Paste what happened. WorkPilot searches the indexed incident history for similar
+            Paste what happened. TechPilot searches the indexed incident history for similar
             cases, then recommends classification, priority, assignment and a validated next step.
           </p>
         </div>

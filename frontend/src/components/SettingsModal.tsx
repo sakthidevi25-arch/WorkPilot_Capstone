@@ -95,7 +95,7 @@ export default function SettingsModal({
             className={cn(
               "flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium transition",
               tab === "general"
-                ? "bg-white text-[#28243D] shadow-sm"
+                ? "bg-[#FBF9FF] text-[#28243D] shadow-sm"
                 : "text-[#77738D] hover:text-[#28243D]",
             )}
           >
@@ -109,7 +109,7 @@ export default function SettingsModal({
               className={cn(
                 "flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium transition",
                 tab === "github"
-                  ? "bg-white text-[#28243D] shadow-sm"
+                  ? "bg-[#FBF9FF] text-[#28243D] shadow-sm"
                   : "text-[#77738D] hover:text-[#28243D]",
               )}
             >
@@ -163,7 +163,7 @@ export default function SettingsModal({
               </button>
             </div>
 
-            <div className="mt-3 flex items-center gap-2 rounded-lg border border-[#E5E0F5] bg-white px-2.5 py-2">
+            <div className="mt-3 flex items-center gap-2 rounded-lg border border-[#E5E0F5] bg-[#FBF9FF] px-2.5 py-2">
               <code className="min-w-0 flex-1 truncate text-[11px] text-[#4b4763]">
                 {API_BASE_URL}
               </code>
@@ -228,13 +228,13 @@ export default function SettingsModal({
               reasoning and semantic retrieval.
             </p>
             <div className="relative mt-2.5">
-              <pre className="overflow-x-auto rounded-lg border border-amber-200 bg-white p-3 pr-10 text-[10.5px] leading-5 text-[#4b4763]">
+              <pre className="overflow-x-auto rounded-lg border border-amber-200 bg-[#FBF9FF] p-3 pr-10 text-[10.5px] leading-5 text-[#4b4763]">
                 <code>{envSnippet}</code>
               </pre>
               <button
                 type="button"
                 onClick={() => void handleCopy("env", envSnippet)}
-                className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-md border border-[#E5E0F5] bg-white px-1.5 py-1 text-[10px] text-[#77738D] hover:text-[#28243D]"
+                className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-md border border-[#E5E0F5] bg-[#FBF9FF] px-1.5 py-1 text-[10px] text-[#77738D] hover:text-[#28243D]"
               >
                 {copied === "env" ? (
                   <Check className="h-3 w-3 text-teal-600" />
@@ -263,7 +263,7 @@ export default function SettingsModal({
               {tools.map((tool) => (
                 <li
                   key={tool.name}
-                  className="rounded-lg border border-[#E5E0F5] bg-white px-3 py-2"
+                  className="rounded-lg border border-[#E5E0F5] bg-[#FBF9FF] px-3 py-2"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-[11px] font-medium text-[#28243D]">
@@ -295,19 +295,19 @@ export default function SettingsModal({
           <div className="grid gap-1.5 text-[11px] text-[#4b4763] sm:grid-cols-2">
             <p className="flex items-center justify-between rounded-lg bg-[#F8F7FF] px-2.5 py-1.5">
               Send message
-              <kbd className="rounded border border-[#E5E0F5] bg-white px-1.5 py-0.5 text-[10px]">
+              <kbd className="rounded border border-[#E5E0F5] bg-[#FBF9FF] px-1.5 py-0.5 text-[10px]">
                 Enter
               </kbd>
             </p>
             <p className="flex items-center justify-between rounded-lg bg-[#F8F7FF] px-2.5 py-1.5">
               New line
-              <kbd className="rounded border border-[#E5E0F5] bg-white px-1.5 py-0.5 text-[10px]">
+              <kbd className="rounded border border-[#E5E0F5] bg-[#FBF9FF] px-1.5 py-0.5 text-[10px]">
                 Shift + Enter
               </kbd>
             </p>
             <p className="flex items-center justify-between rounded-lg bg-[#F8F7FF] px-2.5 py-1.5">
               Close dialogs
-              <kbd className="rounded border border-[#E5E0F5] bg-white px-1.5 py-0.5 text-[10px]">
+              <kbd className="rounded border border-[#E5E0F5] bg-[#FBF9FF] px-1.5 py-0.5 text-[10px]">
                 Esc
               </kbd>
             </p>
@@ -326,7 +326,7 @@ export default function SettingsModal({
             Conversations, documents and reports stay local to this machine.
           </p>
           <p className="mt-1 text-[10px] text-[#9b97b5]">
-            WorkPilot AI A� local-first engineering assistant A� verify all generated output.
+            TechPilot AI A� local-first engineering assistant A� verify all generated output.
           </p>
         </section>
           </>

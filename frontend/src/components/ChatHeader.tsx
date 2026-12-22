@@ -3,7 +3,9 @@ import {
   ClipboardList,
   FlaskConical,
   Github,
+  Home,
   Loader2,
+  LogOut,
   Menu,
   Settings,
   Sparkles,
@@ -23,6 +25,8 @@ interface ChatHeaderProps {
   onOpenKnowledge: () => void;
   onOpenGitHubCode: () => void;
   onOpenSettings: () => void;
+  onHome: () => void;
+  onSignOut: () => void;
   onGenerateReport: () => void;
   reportLoading: boolean;
   canGenerateReport: boolean;
@@ -38,6 +42,8 @@ export default function ChatHeader({
   onOpenKnowledge,
   onOpenGitHubCode,
   onOpenSettings,
+  onHome,
+  onSignOut,
   onGenerateReport,
   reportLoading,
   canGenerateReport,
@@ -48,7 +54,7 @@ export default function ChatHeader({
   const demo = health?.demo_mode ?? false;
 
   return (
-    <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-xl">
+    <header className="sticky top-0 z-20 border-b border-[#E5E0F5] bg-[#FAF8FF]/95 backdrop-blur-xl">
       <div className="flex h-16 items-center gap-3 px-3 sm:px-5">
         <button
           type="button"
@@ -67,7 +73,7 @@ export default function ChatHeader({
           <h2 className="flex items-center gap-2 truncate text-sm font-semibold text-slate-900">
             {conversation?.title ?? modeInfo.label}
             {conversation && (
-                <span className="hidden rounded-full border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-normal text-slate-500 sm:inline">
+                <span className="hidden rounded-full border border-slate-200 bg-[#F3F0FF] px-1.5 py-0.5 text-[10px] font-normal text-slate-500 sm:inline">
                 {conversation.message_count} messages
               </span>
             )}
@@ -159,6 +165,26 @@ export default function ChatHeader({
             title="Settings"
           >
             <Settings className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onHome}
+            className="icon-button"
+            aria-label="Home"
+            title="Home"
+          >
+            <Home className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="icon-button"
+            aria-label="Sign out"
+            title="Sign out"
+          >
+            <LogOut className="h-4 w-4" />
           </button>
         </div>
       </div>

@@ -42,7 +42,7 @@ export default function MessageList({
             <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-slate-200 bg-blue-50">
               <Bot className="h-4 w-4 text-brand-600" />
             </div>
-            <div className="flex items-center gap-3 rounded-[10px] border border-slate-200 bg-slate-50 px-4 py-3">
+            <div className="flex items-center gap-3 rounded-[10px] border border-slate-200 bg-[#F3F0FF] px-4 py-3">
               <span className="flex items-center gap-1">
                 <span className="thinking-dot" />
                 <span className="thinking-dot" />

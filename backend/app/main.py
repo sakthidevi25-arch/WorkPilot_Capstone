@@ -11,6 +11,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import (
     chat,
+    coding_agent,
     conversations,
     converter,
     documents,
@@ -91,6 +92,7 @@ def create_app() -> FastAPI:
     app.include_router(tools.router)
     app.include_router(reports.router)
     app.include_router(sql_assistant.router)
+    app.include_router(coding_agent.router)
     app.include_router(converter.router)
     app.include_router(exports.router)
 

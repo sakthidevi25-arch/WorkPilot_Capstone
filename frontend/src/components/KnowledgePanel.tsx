@@ -139,7 +139,7 @@ export default function KnowledgePanel({
         onClick={onClose}
       />
       <aside
-        className="absolute inset-y-0 right-0 flex w-full max-w-md animate-slide-in flex-col border-l border-slate-200 bg-white shadow-[0_18px_45px_rgba(16,24,40,0.12)]"
+        className="absolute inset-y-0 right-0 flex w-full max-w-md animate-slide-in flex-col border-l border-slate-200 bg-[#FBF9FF] shadow-[0_18px_45px_rgba(16,24,40,0.12)]"
         aria-label="Knowledge base"
       >
           <header className="flex h-16 shrink-0 items-center gap-3 border-b border-slate-200 px-5">
@@ -172,7 +172,7 @@ export default function KnowledgePanel({
                 : "border-[#d8ceff] bg-[#F8F7FF] hover:border-brand-300",
             )}
           >
-            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-[#E5E0F5] bg-white text-brand-500 shadow-sm">
+            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-[#E5E0F5] bg-[#FBF9FF] text-brand-500 shadow-sm">
               {uploading ? (
                 <Loader2 className="h-5 w-5 animate-spin" />
               ) : (
@@ -279,7 +279,7 @@ export default function KnowledgePanel({
             {data?.items.map((document) => (
               <div
                 key={document.source_id}
-                className="group rounded-xl border border-[#E5E0F5] bg-white p-3 transition hover:border-brand-200"
+                className="group rounded-xl border border-[#E5E0F5] bg-[#FBF9FF] p-3 transition hover:border-brand-200"
               >
                 <div className="flex items-start gap-2.5">
                   <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F0EDFF] text-brand-600">

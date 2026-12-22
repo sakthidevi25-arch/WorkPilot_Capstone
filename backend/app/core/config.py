@@ -74,6 +74,9 @@ class Settings(BaseSettings):
     sql_assistant_timeout_seconds: int = 5
     sql_assistant_history_limit: int = 100
 
+    coding_agent_dir: Path = BACKEND_DIR / "database" / "coding_agent"
+    coding_agent_history_limit: int = 100
+
     servicenow_mode: Literal["mock", "live"] = "mock"
     servicenow_instance_url: str = ""
     servicenow_auth_mode: Literal["oauth", "basic"] = "oauth"
@@ -330,6 +333,9 @@ class Settings(BaseSettings):
         Path(self.sql_assistant_dir).mkdir(parents=True, exist_ok=True)
         (Path(self.sql_assistant_dir) / "scripts").mkdir(parents=True, exist_ok=True)
         (Path(self.sql_assistant_dir) / "backups").mkdir(parents=True, exist_ok=True)
+        Path(self.coding_agent_dir).mkdir(parents=True, exist_ok=True)
+        (Path(self.coding_agent_dir) / "workspaces").mkdir(parents=True, exist_ok=True)
+        (Path(self.coding_agent_dir) / "pending").mkdir(parents=True, exist_ok=True)
 
 
 @lru_cache

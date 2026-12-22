@@ -67,7 +67,7 @@ export default function GitHubConfigForm({
   };
 
   return (
-    <section className="rounded-2xl border border-[#E5E0F5] bg-white p-5">
+    <section className="rounded-2xl border border-[#E5E0F5] bg-[#FBF9FF] p-5">
       <div className="flex items-start gap-3">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-brand-200 bg-brand-50 text-brand-600">
           <Github className="h-4 w-4" />

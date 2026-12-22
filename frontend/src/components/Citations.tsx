@@ -26,7 +26,7 @@ export default function Citations({ citations }: { citations: Citation[] }) {
           return (
             <details
               key={`${citation.source_id}-${citation.chunk_index}-${index}`}
-              className="group rounded-lg border border-sky-100 bg-white"
+              className="group rounded-lg border border-sky-100 bg-[#FBF9FF]"
             >
               <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs text-[#4b4763]">
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-sky-100 text-[10px] font-bold text-sky-700">
